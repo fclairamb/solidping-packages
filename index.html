@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolidPing package repositories</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1f2328; --bg: #fff; --code: #f6f8fa; --muted: #59636e; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --code: #161b22; --muted: #9198a1; } }
+  body { font: 16px/1.6 system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 50rem; margin: 2rem auto; padding: 0 1rem; }
+  pre { background: var(--code); padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  code { font-size: .9em; }
+  .muted { color: var(--muted); }
+  a { color: #2f81f7; }
+</style>
+</head>
+<body>
+<h1>SolidPing package repositories</h1>
+<p>Signed APT, RPM and APK repositories of <a href="https://github.com/fclairamb/solidping">SolidPing</a>: the release binary in <code>/usr/bin/solidping</code>, a service (systemd, or OpenRC on Alpine) and a <code>solidping</code> system account. Architectures: <code>amd64</code>/<code>x86_64</code>, <code>arm64</code>/<code>aarch64</code>, <code>riscv64</code>. The service is not started on install.</p>
+<p>Signing key fingerprint (APT and RPM): <code>9426 5728 EAFC A6B5 DF73 EC44 4C41 56A6 E8CD FEA4</code>.</p>
+
+<h2 id="debian">Debian, Ubuntu</h2>
+<pre><code>sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/solidping.gpg https://pkg.solidping.io/solidping.gpg
+echo "deb [signed-by=/etc/apt/keyrings/solidping.gpg] https://pkg.solidping.io/deb stable main" | sudo tee /etc/apt/sources.list.d/solidping.list
+sudo apt update
+sudo apt install solidping
+sudo systemctl enable --now solidping</code></pre>
+
+<h2 id="fedora">Fedora, RHEL, Rocky Linux, AlmaLinux</h2>
+<pre><code>sudo curl -fsSL -o /etc/yum.repos.d/solidping.repo https://pkg.solidping.io/solidping.repo
+sudo dnf install solidping
+sudo systemctl enable --now solidping</code></pre>
+
+<h2 id="opensuse">openSUSE</h2>
+<pre><code>sudo rpm --import https://pkg.solidping.io/solidping.asc
+sudo zypper addrepo https://pkg.solidping.io/solidping.repo
+sudo zypper install solidping
+sudo systemctl enable --now solidping</code></pre>
+
+<h2 id="alpine">Alpine Linux</h2>
+<pre><code>sudo wget -O /etc/apk/keys/solidping-packages.rsa.pub https://pkg.solidping.io/solidping-packages.rsa.pub
+echo "https://pkg.solidping.io/apk" | sudo tee -a /etc/apk/repositories
+sudo apk update
+sudo apk add solidping
+sudo rc-update add solidping
+sudo rc-service solidping start</code></pre>
+
+<p>SolidPing listens on <code>http://localhost:4000</code>. Its data lives in <code>/var/lib/solidping</code>. The first login is printed in <code>sudo journalctl -u solidping</code> (<code>/var/log/solidping.log</code> on Alpine). The usual system upgrade keeps it up to date.</p>
+
+<p class="muted">Arch Linux: <a href="https://arch.solidping.io">arch.solidping.io</a>. Source and packaging: <a href="https://github.com/fclairamb/solidping-packages">fclairamb/solidping-packages</a>. Documentation: <a href="https://solidping.io/docs/installation/linux">solidping.io/docs</a>.</p>
+</body>
+</html>

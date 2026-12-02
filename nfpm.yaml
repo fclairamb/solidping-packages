@@ -1,0 +1,67 @@
+# nfpm configuration of the solidping .deb, .rpm and .apk packages. Built by
+# scripts/build-packages.sh once per architecture and format, with the
+# release binary of the architecture at .build/solidping and these
+# variables set: ARCH (amd64, arm64, riscv64), SOLIDPING_VERSION,
+# PACKAGE_RELEASE, RPM_KEY_FILE and APK_KEY_FILE
+# (signing keys, empty for an unsigned test build).
+name: solidping
+arch: ${ARCH}
+platform: linux
+version: ${SOLIDPING_VERSION}
+release: ${PACKAGE_RELEASE}
+section: net
+priority: optional
+maintainer: Florent Clairambault <florent@solidping.io>
+vendor: SolidPing
+homepage: https://www.solidping.io
+license: AGPL-3.0-only
+description: |-
+  Distributed, self-hostable uptime monitoring
+  47 check types, multi-region workers, private agents, status pages,
+  incidents and on-call escalation, in a single binary with an embedded web
+  dashboard. Data in SQLite or PostgreSQL.
+
+contents:
+  - src: .build/solidping
+    dst: /usr/bin/solidping
+    file_info:
+      mode: 0755
+  - src: pkg/solidping.service
+    dst: /usr/lib/systemd/system/solidping.service
+    packager: deb
+  - src: pkg/solidping.service
+    dst: /usr/lib/systemd/system/solidping.service
+    packager: rpm
+  - src: pkg/solidping.sysusers
+    dst: /usr/lib/sysusers.d/solidping.conf
+    packager: deb
+  - src: pkg/solidping.sysusers
+    dst: /usr/lib/sysusers.d/solidping.conf
+    packager: rpm
+  - src: pkg/solidping.openrc
+    dst: /etc/init.d/solidping
+    packager: apk
+    file_info:
+      mode: 0755
+
+scripts:
+  postinstall: pkg/postinstall.sh
+  preremove: pkg/preremove.sh
+  postremove: pkg/postremove.sh
+
+deb:
+  # xz rather than zstd: dpkg reads it on every Debian and Ubuntu release.
+  compression: xz
+
+rpm:
+  group: Applications/System
+  compression: zstd
+  signature:
+    key_file: ${RPM_KEY_FILE}
+
+apk:
+  scripts:
+    postupgrade: pkg/postinstall.sh
+  signature:
+    key_file: ${APK_KEY_FILE}
+    key_name: solidping-packages.rsa.pub

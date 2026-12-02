@@ -1,0 +1,3 @@
+# System account the solidping service runs as: no login shell (the
+# distribution's nologin), home in the data folder.
+u solidping - "SolidPing monitoring" /var/lib/solidping

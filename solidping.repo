@@ -1,0 +1,7 @@
+[solidping]
+name=SolidPing
+baseurl=https://pkg.solidping.io/rpm
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://pkg.solidping.io/solidping.asc

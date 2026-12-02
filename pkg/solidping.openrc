@@ -1,0 +1,35 @@
+#!/sbin/openrc-run
+# OpenRC service shipped by the solidping .apk package: the Alpine counterpart
+# of solidping.service, with the same account, data folder and capabilities.
+
+name="SolidPing"
+description="SolidPing monitoring"
+
+command="/usr/bin/solidping"
+command_args="serve"
+command_user="solidping:solidping"
+directory="/var/lib/solidping"
+supervisor="supervise-daemon"
+respawn_delay=5
+capabilities="^cap_net_raw,^cap_net_bind_service"
+umask=0077
+output_log="/var/log/solidping.log"
+error_log="/var/log/solidping.log"
+
+depend() {
+	need net
+	after postgresql
+}
+
+start_pre() {
+	checkpath -d -m 0700 -o solidping:solidping /var/lib/solidping
+	checkpath -f -m 0640 -o solidping:solidping /var/log/solidping.log
+	export HOME=/var/lib/solidping
+	# SP_* variables, each overriding the matching config.yml key (SP_DB_URL
+	# is db.url). Optional, as EnvironmentFile=- is in the systemd unit.
+	if [ -f /var/lib/solidping/config.env ]; then
+		set -a
+		. /var/lib/solidping/config.env
+		set +a
+	fi
+}
