@@ -141,7 +141,7 @@ for arch in "${arches[@]}"; do
 done
 
 # Keys, repository file and landing page at the root.
-cp keys/solidping.asc keys/solidping-packages.rsa.pub "$out/"
+cp keys/solidping.asc keys/solidping-packages.rsa.pub keys/solidping-arch.gpg "$out/"
 gpg --batch --yes --dearmor -o "$out/solidping.gpg" keys/solidping.asc
 cp solidping.repo index.html "$out/"
 [[ -f CNAME ]] && cp CNAME "$out/"

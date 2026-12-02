@@ -1,12 +1,12 @@
 # solidping-packages
 
-Signed APT, RPM and APK repositories for [SolidPing](https://github.com/fclairamb/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
+Signed APT, RPM, APK and pacman repositories for [SolidPing](https://github.com/fclairamb/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine, `pacman -S solidping-bin` on Arch Linux and its derivatives. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
 
-Served at https://pkg.solidping.io. Arch Linux has its own repository: [fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch).
+Served at https://pkg.solidping.io. The Arch repository moved here from [fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch) (`arch.solidping.io`), which keeps working for existing users.
 
 ## Install
 
-APT and RPM metadata and packages are signed with the key `9426 5728 EAFC A6B5 DF73  EC44 4C41 56A6 E8CD FEA4` (`SolidPing packages <florent@solidping.io>`). Alpine packages and indexes are signed with the RSA key `solidping-packages.rsa.pub`.
+APT and RPM metadata and packages are signed with the key `9426 5728 EAFC A6B5 DF73  EC44 4C41 56A6 E8CD FEA4` (`SolidPing packages <florent@solidping.io>`). Alpine packages and indexes are signed with the RSA key `solidping-packages.rsa.pub`. Arch packages and databases are signed with the key of the former Arch repository, `5750 3231 B9BC 8463 C99B  C310 87F4 C87E 4672 3C31` (`solidping-arch.gpg`).
 
 ### Debian, Ubuntu
 
@@ -49,33 +49,60 @@ sudo rc-update add solidping
 sudo rc-service solidping start
 ```
 
+### Arch Linux, CachyOS, EndeavourOS, Manjaro
+
+Trust the signing key:
+
+```bash
+curl -fsSL https://pkg.solidping.io/solidping-arch.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
+```
+
+Add the repository to `/etc/pacman.conf`:
+
+```ini
+[solidping]
+Server = https://pkg.solidping.io/arch/$arch
+```
+
+Install and start it:
+
+```bash
+sudo pacman -Sy solidping-bin
+sudo systemctl enable --now solidping
+```
+
+Already using `Server = https://arch.solidping.io/$arch`? It keeps working, with the same key and the same `solidping-bin` package: to switch, replace that `Server` line with the one above and run `sudo pacman -Sy`.
+
 ### Then
 
-SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`) moves it to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
+SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`, `pacman -Syu`) moves it to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
 
 ## How it works
 
 - `versions.env` holds the packaged SolidPing release, the package release and the nfpm version. Renovate bumps the first and the last, and automerges the PR once its build passes.
 - `nfpm.yaml` describes the package; `pkg/` holds what goes in it: `solidping.service` (the unit of the `solidping-bin` AUR package in `deploy/aur/` of the main repository, hardening unchanged), `solidping.sysusers`, `solidping.openrc` (Alpine) and the maintainer scripts. `postinstall.sh` creates the account (`systemd-sysusers`, else `useradd`, else BusyBox `adduser`) and `/var/lib/solidping`, and prints how to start the service.
-- `build.sh` runs `scripts/build-packages.sh` in `debian:stable` (downloads the release binaries and checks them against `solidping-checksums.txt`, builds 9 packages with nfpm, signs the RPMs, generates and signs the APT repository with `apt-ftparchive` and the RPM repository with `createrepo_c`), then `scripts/index-apk.sh` in `alpine:latest` (`apk index` + `abuild-sign`).
-- `test.sh` serves the result over HTTP on a Docker network and runs `scripts/test-install.sh` in `debian:stable`, `ubuntu:latest`, `fedora:latest`, `almalinux:9`, `opensuse/tumbleweed` and `alpine:latest`: the README steps with signature checks on, then `solidping --version`, the account, the data folder, the service files, and removal. amd64 only.
+- `build.sh` runs `scripts/build-packages.sh` in `debian:stable` (downloads the release binaries and checks them against `solidping-checksums.txt`, builds 9 packages with nfpm, signs the RPMs, generates and signs the APT repository with `apt-ftparchive` and the RPM repository with `createrepo_c`), then `scripts/index-apk.sh` in `alpine:latest` (`apk index` + `abuild-sign`), then `scripts/build-arch.sh` in `archlinux:base-devel` (fills the `arch/PKGBUILD` template with the version, the release and the checksums, builds `solidping-bin` for each architecture with `makepkg`, signs it and its database with `repo-add --sign`). The Arch package ships the same `pkg/solidping.service` and `pkg/solidping.sysusers` as the others, plus `arch/solidping-bin.install` (the post-install message).
+- `test.sh` serves the result over HTTP on a Docker network and runs `scripts/test-install.sh` in `debian:stable`, `ubuntu:latest`, `fedora:latest`, `almalinux:9`, `opensuse/tumbleweed`, `alpine:latest` and `archlinux:latest`: the README steps with signature checks on, then `solidping --version`, the account, the data folder (not on Arch, where `StateDirectory=` creates it), the service files, and removal. amd64 only. The workflow prints the size of the published site: GitHub Pages caps it at about 1 GB, and one version of all four repositories takes about 0.7 GB.
 - Each push to `main` builds, tests and publishes to GitHub Pages. Pull requests build and test only. Only the current version is kept.
-- Layout of the site: `deb/` (`dists/stable/{InRelease,Release,Release.gpg}`, `pool/`), `rpm/` (`repodata/` with `repomd.xml.asc`, one directory per architecture), `apk/<arch>/APKINDEX.tar.gz`, and at the root `solidping.gpg` (binary key, for `signed-by`), `solidping.asc` (armored), `solidping-packages.rsa.pub`, `solidping.repo`.
+- Layout of the site: `deb/` (`dists/stable/{InRelease,Release,Release.gpg}`, `pool/`), `rpm/` (`repodata/` with `repomd.xml.asc`, one directory per architecture), `apk/<arch>/APKINDEX.tar.gz`, `arch/<arch>/` (`solidping.db` and its `.sig`, the package and its `.sig`), and at the root `solidping.gpg` (binary key, for `signed-by`), `solidping.asc` (armored), `solidping-packages.rsa.pub`, `solidping-arch.gpg` (armored, for `pacman-key --add`), `solidping.repo`.
 - The site is served at `pkg.solidping.io`: a CNAME to `fclairamb.github.io.` in the OVH zone of `solidping.io`, and the custom domain of this repository's Pages (`CNAME` file). Keep both while the repository is live, and delete the DNS record if Pages is ever turned off: a CNAME to GitHub Pages that no site claims can be taken over.
-- To republish the same version with a packaging fix, bump `PACKAGE_RELEASE`. Reset it to 1 when `SOLIDPING_VERSION` moves (Renovate does not).
+- To republish the same version with a packaging fix, bump `PACKAGE_RELEASE`: it is the release of every package (`-N` of the deb and rpm, `-rN` of the apk, `pkgrel` of the Arch package). Reset it to 1 when `SOLIDPING_VERSION` moves (Renovate does not).
 
 Build and test locally (needs Docker):
 
 ```bash
 export GPG_PRIVATE_KEY="$(gopass show solidping/packages/gpg-private-key)"
 export APK_RSA_PRIVATE_KEY="$(gopass show solidping/packages/apk-rsa-private-key)"
+export ARCH_GPG_PRIVATE_KEY="$(gopass show solidping/arch/gpg-private-key)"
 ./build.sh public && ./test.sh public
 ./test.sh public alpine:latest    # one distribution
 ```
 
 ## Secrets
 
-Dedicated keys, separate from the Arch repository's:
+`gopass show` without `-o`: the keys span several lines, and `-o` keeps only the first.
 
 - `GPG_PRIVATE_KEY` (repository secret): armored RSA 4096 signing key for APT and RPM, no passphrase, no expiry. gopass `solidping/packages/gpg-private-key`; public half in `keys/solidping.asc` and gopass `solidping/packages/gpg-public-key`; fingerprint in gopass `solidping/packages/gpg-fingerprint`.
 - `APK_RSA_PRIVATE_KEY` (repository secret): PEM RSA 4096 key for the Alpine packages and indexes. gopass `solidping/packages/apk-rsa-private-key`; public half in `keys/solidping-packages.rsa.pub` and gopass `solidping/packages/apk-rsa-public-key`. Its file name is part of every signature: users install it under that exact name in `/etc/apk/keys/`.
+- `ARCH_GPG_PRIVATE_KEY` (repository secret): armored signing key of the Arch repository, the same key `fclairamb/solidping-arch` signs `arch.solidping.io` with, so users who trust it need nothing new. gopass `solidping/arch/gpg-private-key`; public half in `keys/solidping-arch.gpg` and gopass `solidping/arch/gpg-public-key`; fingerprint in gopass `solidping/arch/gpg-fingerprint`.

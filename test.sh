@@ -19,9 +19,10 @@ declare -A family=(
   [almalinux:9]=dnf
   [opensuse/tumbleweed:latest]=zypper
   [alpine:latest]=apk
+  [archlinux:latest]=pacman
 )
 images=("$@")
-[[ ${#images[@]} -gt 0 ]] || images=(debian:stable ubuntu:latest fedora:latest almalinux:9 opensuse/tumbleweed:latest alpine:latest)
+[[ ${#images[@]} -gt 0 ]] || images=(debian:stable ubuntu:latest fedora:latest almalinux:9 opensuse/tumbleweed:latest alpine:latest archlinux:latest)
 
 net="solidping-pkg-test-$$"
 docker network create "$net" >/dev/null
@@ -32,6 +33,11 @@ cleanup() {
 trap cleanup EXIT
 docker run -d --rm --platform linux/amd64 --name "$net-srv" --network "$net" --network-alias pkgsrv \
   -v "$out:/srv:ro" python:3-alpine python -m http.server -d /srv 8080 >/dev/null
+# Wait for the server: the first distribution would otherwise race it.
+for _ in $(seq 30); do
+  docker exec "$net-srv" wget -q -O /dev/null http://127.0.0.1:8080/index.html 2>/dev/null && break
+  sleep 1
+done
 
 failed=()
 for image in "${images[@]}"; do

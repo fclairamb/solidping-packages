@@ -5,7 +5,7 @@
 # service files, and removes the package. Signatures are enforced: no
 # trusted=yes, gpgcheck off or --allow-untrusted anywhere.
 #
-#   scripts/test-install.sh <apt|dnf|zypper|apk> <repo-url>
+#   scripts/test-install.sh <apt|dnf|zypper|apk|pacman> <repo-url>
 #
 # Called by test.sh.
 set -eu
@@ -47,6 +47,18 @@ case "$family" in
     apk add solidping
     apk info -v solidping
     ;;
+  pacman)
+    # The steps of the README: trust the key of the repository, add it to
+    # pacman.conf. The sandbox needs kernel features a container may lack.
+    pacman-key --init >/dev/null 2>&1
+    curl -fsSL "$repo/solidping-arch.gpg" -o /tmp/solidping-arch.gpg
+    pacman-key --add /tmp/solidping-arch.gpg
+    pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
+    # shellcheck disable=SC2016 # $arch is for pacman to expand
+    printf '\n[solidping]\nServer = %s/arch/$arch\n' "$repo" >>/etc/pacman.conf
+    pacman --disable-sandbox -Sy --noconfirm solidping-bin
+    pacman -Qi solidping-bin | grep -E '^(Version|Architecture)'
+    ;;
   *)
     echo "test-install.sh: unknown family $family" >&2
     exit 2
@@ -55,7 +67,10 @@ esac
 
 solidping --version
 getent passwd solidping
-test "$(stat -c '%U %a' /var/lib/solidping)" = "solidping 700"
+# On Arch the folder comes from StateDirectory= when the service starts.
+if [ "$family" != pacman ]; then
+  test "$(stat -c '%U %a' /var/lib/solidping)" = "solidping 700"
+fi
 if [ "$family" = apk ]; then
   test -x /etc/init.d/solidping
 else
@@ -68,6 +83,10 @@ case "$family" in
   dnf) dnf remove -y -q solidping ;;
   zypper) zypper --non-interactive remove solidping >/dev/null ;;
   apk) apk del -q solidping ;;
+  pacman) pacman --disable-sandbox -R --noconfirm solidping-bin >/dev/null ;;
 esac
-! command -v solidping >/dev/null
+if [ -e /usr/bin/solidping ]; then
+  echo "test-install.sh: solidping is still installed after removal" >&2
+  exit 1
+fi
 echo "test-install.sh: solidping installs from the $family repository and removes cleanly"

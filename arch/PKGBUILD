@@ -1,0 +1,32 @@
+# Maintainer: Florent Clairambault <florent dot clairambault at gmail dot com>
+# A template: scripts/build-arch.sh fills pkgver and pkgrel from versions.env
+# (SOLIDPING_VERSION, PACKAGE_RELEASE) and the @SHA256_*@ checksums (the
+# binaries' from the release's solidping-checksums.txt) before running makepkg.
+pkgname=solidping-bin
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='Distributed, self-hostable uptime monitoring (prebuilt binary)'
+arch=('x86_64' 'aarch64' 'riscv64')
+url='https://github.com/fclairamb/solidping'
+license=('AGPL-3.0-only')
+provides=('solidping')
+conflicts=('solidping')
+install=solidping-bin.install
+# A static Go binary built with -s -w: nothing to strip, no debug symbols.
+options=('!strip' '!debug')
+source=('solidping.service' 'solidping.sysusers')
+sha256sums=('@SHA256_SERVICE@'
+            '@SHA256_SYSUSERS@')
+source_x86_64=("solidping-${pkgver}-x86_64.gz::${url}/releases/download/v${pkgver}/solidping-linux-amd64.gz")
+source_aarch64=("solidping-${pkgver}-aarch64.gz::${url}/releases/download/v${pkgver}/solidping-linux-arm64.gz")
+source_riscv64=("solidping-${pkgver}-riscv64.gz::${url}/releases/download/v${pkgver}/solidping-linux-riscv64.gz")
+sha256sums_x86_64=('@SHA256_X86_64@')
+sha256sums_aarch64=('@SHA256_AARCH64@')
+sha256sums_riscv64=('@SHA256_RISCV64@')
+
+package() {
+  # makepkg decompresses solidping-<ver>-<arch>.gz into solidping-<ver>-<arch>.
+  install -Dm755 "solidping-${pkgver}-${CARCH}" "${pkgdir}/usr/bin/solidping"
+  install -Dm644 solidping.service "${pkgdir}/usr/lib/systemd/system/solidping.service"
+  install -Dm644 solidping.sysusers "${pkgdir}/usr/lib/sysusers.d/solidping.conf"
+}

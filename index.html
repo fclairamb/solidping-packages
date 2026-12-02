@@ -16,7 +16,7 @@
 </head>
 <body>
 <h1>SolidPing package repositories</h1>
-<p>Signed APT, RPM and APK repositories of <a href="https://github.com/fclairamb/solidping">SolidPing</a>: the release binary in <code>/usr/bin/solidping</code>, a service (systemd, or OpenRC on Alpine) and a <code>solidping</code> system account. Architectures: <code>amd64</code>/<code>x86_64</code>, <code>arm64</code>/<code>aarch64</code>, <code>riscv64</code>. The service is not started on install.</p>
+<p>Signed APT, RPM, APK and pacman repositories of <a href="https://github.com/fclairamb/solidping">SolidPing</a>: the release binary in <code>/usr/bin/solidping</code>, a service (systemd, or OpenRC on Alpine) and a <code>solidping</code> system account. Architectures: <code>amd64</code>/<code>x86_64</code>, <code>arm64</code>/<code>aarch64</code>, <code>riscv64</code>. The service is not started on install.</p>
 <p>Signing key fingerprint (APT and RPM): <code>9426 5728 EAFC A6B5 DF73 EC44 4C41 56A6 E8CD FEA4</code>.</p>
 
 <h2 id="debian">Debian, Ubuntu</h2>
@@ -46,8 +46,19 @@ sudo apk add solidping
 sudo rc-update add solidping
 sudo rc-service solidping start</code></pre>
 
+<h2 id="arch">Arch Linux, CachyOS, EndeavourOS, Manjaro</h2>
+<p>Trust the signing key of the Arch repository (fingerprint <code>5750 3231 B9BC 8463 C99B C310 87F4 C87E 4672 3C31</code>):</p>
+<pre><code>curl -fsSL https://pkg.solidping.io/solidping-arch.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31</code></pre>
+<p>Add the repository to <code>/etc/pacman.conf</code>:</p>
+<pre><code>[solidping]
+Server = https://pkg.solidping.io/arch/$arch</code></pre>
+<pre><code>sudo pacman -Sy solidping-bin
+sudo systemctl enable --now solidping</code></pre>
+<p class="muted">Already using <code>https://arch.solidping.io/$arch</code>? It keeps working, with the same key: only the <code>Server</code> line changes.</p>
+
 <p>SolidPing listens on <code>http://localhost:4000</code>. Its data lives in <code>/var/lib/solidping</code>. The first login is printed in <code>sudo journalctl -u solidping</code> (<code>/var/log/solidping.log</code> on Alpine). The usual system upgrade keeps it up to date.</p>
 
-<p class="muted">Arch Linux: <a href="https://arch.solidping.io">arch.solidping.io</a>. Source and packaging: <a href="https://github.com/fclairamb/solidping-packages">fclairamb/solidping-packages</a>. Documentation: <a href="https://solidping.io/docs/installation/linux">solidping.io/docs</a>.</p>
+<p class="muted">Source and packaging: <a href="https://github.com/fclairamb/solidping-packages">fclairamb/solidping-packages</a>. Documentation: <a href="https://solidping.io/docs/installation/linux">solidping.io/docs</a>.</p>
 </body>
 </html>

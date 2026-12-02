@@ -1,7 +1,7 @@
 name: build
 
 # Every push to main (a Renovate bump of versions.env, a packaging fix)
-# rebuilds the three repositories and replaces the GitHub Pages site with
+# rebuilds the four repositories (APT, RPM, APK, pacman) and replaces the GitHub Pages site with
 # them. Pull requests build and install-test them without publishing.
 on:
   push:
@@ -27,10 +27,14 @@ jobs:
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           APK_RSA_PRIVATE_KEY: ${{ secrets.APK_RSA_PRIVATE_KEY }}
+          ARCH_GPG_PRIVATE_KEY: ${{ secrets.ARCH_GPG_PRIVATE_KEY }}
         run: ./build.sh public
 
       - name: Install solidping from them on each distribution
         run: ./test.sh public
+
+      - name: Published size
+        run: du -sh public && du -sh public/*
 
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
