@@ -1,0 +1,28 @@
+# Maintainer: Florent Clairambault <florent dot clairambault at gmail dot com>
+# A template: scripts/build-arch.sh fills pkgver and pkgrel from versions.env
+# (SOLIDPING_VERSION, PACKAGE_RELEASE) and the @SHA256_*@ checksums (the
+# binaries' from the release's sp-checksums.txt) before running makepkg.
+# The SolidPing CLI alone: no service, no account, no dependency on
+# solidping-bin.
+pkgname=solidping-client-bin
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='SolidPing CLI (sp): manage and monitor SolidPing instances (prebuilt binary)'
+arch=('x86_64' 'aarch64' 'riscv64')
+url='https://github.com/fclairamb/solidping'
+license=('AGPL-3.0-only')
+provides=('solidping-client')
+conflicts=('solidping-client')
+# A static Go binary built with -s -w: nothing to strip, no debug symbols.
+options=('!strip' '!debug')
+source_x86_64=("sp-${pkgver}-x86_64.gz::${url}/releases/download/v${pkgver}/sp-linux-amd64.gz")
+source_aarch64=("sp-${pkgver}-aarch64.gz::${url}/releases/download/v${pkgver}/sp-linux-arm64.gz")
+source_riscv64=("sp-${pkgver}-riscv64.gz::${url}/releases/download/v${pkgver}/sp-linux-riscv64.gz")
+sha256sums_x86_64=('@SHA256_X86_64@')
+sha256sums_aarch64=('@SHA256_AARCH64@')
+sha256sums_riscv64=('@SHA256_RISCV64@')
+
+package() {
+  # makepkg decompresses sp-<ver>-<arch>.gz into sp-<ver>-<arch>.
+  install -Dm755 "sp-${pkgver}-${CARCH}" "${pkgdir}/usr/bin/sp"
+}

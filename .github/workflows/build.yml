@@ -30,7 +30,7 @@ jobs:
           ARCH_GPG_PRIVATE_KEY: ${{ secrets.ARCH_GPG_PRIVATE_KEY }}
         run: ./build.sh public
 
-      - name: Install solidping from them on each distribution
+      - name: Install solidping-client and solidping from them on each distribution
         run: ./test.sh public
 
       - name: Published size

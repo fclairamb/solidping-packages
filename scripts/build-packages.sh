@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds the packages and the APT and RPM repositories into <out>. Called by
-# build.sh in a debian:stable container (it installs its tools with apt-get);
-# the APK index is made afterwards by scripts/index-apk.sh in Alpine.
+# Builds the solidping and solidping-client packages and the APT and RPM
+# repositories into <out>. Called by build.sh in a debian:stable container (it
+# installs its tools with apt-get); the APK index is made afterwards by
+# scripts/index-apk.sh in Alpine.
 #
 #   scripts/build-packages.sh <out>
 #
@@ -42,21 +43,24 @@ curl -fsSL -o "$work/nfpm-checksums.txt" "$nfpm_url/checksums.txt"
 tar -xzf "$work/$nfpm_tar" -C "$work" nfpm
 nfpm="$work/nfpm"
 
-# The release binaries, checked against solidping-checksums.txt.
+# The release binaries, checked against their checksums file: solidping
+# (solidping-checksums.txt) and the CLI, sp (sp-checksums.txt).
 rel_url="https://github.com/fclairamb/solidping/releases/download/v${SOLIDPING_VERSION}"
-curl -fsSL -o "$work/checksums.txt" "$rel_url/solidping-checksums.txt"
-for arch in "${arches[@]}"; do
-  asset="solidping-linux-$arch.gz"
-  curl -fsSL -o "$work/$asset" "$rel_url/$asset"
-  sum="$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$work/checksums.txt")"
-  if ! [[ "$sum" =~ ^[0-9a-f]{64}$ ]]; then
-    echo "build-packages.sh: no sha256 for $asset in v$SOLIDPING_VERSION's solidping-checksums.txt" >&2
-    exit 1
-  fi
-  echo "$sum  $work/$asset" | sha256sum -c --quiet -
-  mkdir -p "$work/bin/$arch"
-  gunzip -c "$work/$asset" >"$work/bin/$arch/solidping"
-  rm "$work/$asset"
+for bin in solidping sp; do
+  curl -fsSL -o "$work/$bin-checksums.txt" "$rel_url/$bin-checksums.txt"
+  for arch in "${arches[@]}"; do
+    asset="$bin-linux-$arch.gz"
+    curl -fsSL -o "$work/$asset" "$rel_url/$asset"
+    sum="$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$work/$bin-checksums.txt")"
+    if ! [[ "$sum" =~ ^[0-9a-f]{64}$ ]]; then
+      echo "build-packages.sh: no sha256 for $asset in v$SOLIDPING_VERSION's $bin-checksums.txt" >&2
+      exit 1
+    fi
+    echo "$sum  $work/$asset" | sha256sum -c --quiet -
+    mkdir -p "$work/bin/$arch"
+    gunzip -c "$work/$asset" >"$work/bin/$arch/$bin"
+    rm "$work/$asset"
+  done
 done
 
 # Signing keys, in files only the build reads.
@@ -77,17 +81,24 @@ else
   echo "build-packages.sh: APK_RSA_PRIVATE_KEY is not set, the .apk packages are unsigned" >&2
 fi
 
-# The packages: one per format and architecture.
+# The packages: one per package, format and architecture. solidping
+# (nfpm.yaml) is the server, solidping-client (nfpm-client.yaml) the CLI.
+declare -A config=([solidping]=nfpm.yaml [solidping-client]=nfpm-client.yaml)
+packages=(solidping solidping-client)
 export SOLIDPING_VERSION PACKAGE_RELEASE
 mkdir -p "$work/dist" .build
 for arch in "${arches[@]}"; do
-  # nfpm.yaml's binary path is fixed (nfpm does not expand variables there).
+  # The binary paths in the nfpm configurations are fixed (nfpm does not
+  # expand variables there).
   cp "$work/bin/$arch/solidping" .build/solidping
-  for fmt in deb rpm apk; do
-    dist="$work/dist/$fmt"
-    [[ $fmt == apk ]] && dist="$dist/$arch"
-    mkdir -p "$dist"
-    ARCH="$arch" "$nfpm" package --config nfpm.yaml --packager "$fmt" --target "$dist/"
+  cp "$work/bin/$arch/sp" .build/sp
+  for pkg in "${packages[@]}"; do
+    for fmt in deb rpm apk; do
+      dist="$work/dist/$fmt"
+      [[ $fmt == apk ]] && dist="$dist/$arch/$pkg"
+      mkdir -p "$dist"
+      ARCH="$arch" "$nfpm" package --config "${config[$pkg]}" --packager "$fmt" --target "$dist/"
+    done
   done
 done
 
@@ -96,8 +107,10 @@ mkdir -p "$out"
 
 # APT: deb https://<host>/deb stable main
 deb="$out/deb"
-mkdir -p "$deb/pool/main/s/solidping"
-cp "$work"/dist/deb/*.deb "$deb/pool/main/s/solidping/"
+for pkg in "${packages[@]}"; do
+  mkdir -p "$deb/pool/main/s/$pkg"
+  cp "$work/dist/deb/${pkg}_"*.deb "$deb/pool/main/s/$pkg/"
+done
 for arch in "${arches[@]}"; do
   dir="$deb/dists/stable/main/binary-$arch"
   mkdir -p "$dir"
@@ -137,7 +150,9 @@ fi
 declare -A apk_arch=([amd64]=x86_64 [arm64]=aarch64 [riscv64]=riscv64)
 for arch in "${arches[@]}"; do
   mkdir -p "$out/apk/${apk_arch[$arch]}"
-  cp "$work/dist/apk/$arch/"*.apk "$out/apk/${apk_arch[$arch]}/solidping-${SOLIDPING_VERSION}-r${PACKAGE_RELEASE}.apk"
+  for pkg in "${packages[@]}"; do
+    cp "$work/dist/apk/$arch/$pkg/"*.apk "$out/apk/${apk_arch[$arch]}/$pkg-${SOLIDPING_VERSION}-r${PACKAGE_RELEASE}.apk"
+  done
 done
 
 # Keys, repository file and landing page at the root.
@@ -146,5 +161,5 @@ gpg --batch --yes --dearmor -o "$out/solidping.gpg" keys/solidping.asc
 cp solidping.repo index.html "$out/"
 [[ -f CNAME ]] && cp CNAME "$out/"
 
-echo "build-packages.sh: solidping $SOLIDPING_VERSION-$PACKAGE_RELEASE in $out (${arches[*]}), signed: ${key:-no}"
+echo "build-packages.sh: ${packages[*]} $SOLIDPING_VERSION-$PACKAGE_RELEASE in $out (${arches[*]}), signed: ${key:-no}"
 find "$out" -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.apk' \) -exec ls -l {} +
