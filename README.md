@@ -2,6 +2,8 @@
 
 Signed APT, RPM, APK and pacman repositories for [SolidPing](https://github.com/fclairamb/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine, `pacman -S solidping-bin` on Arch Linux and its derivatives. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
 
+The same repositories ship `solidping-client` (`solidping-client-bin` on Arch): the SolidPing CLI, `sp`, alone in `/usr/bin/sp`, to manage and monitor SolidPing instances from any machine. No service, no account, and neither package depends on the other: install one, the other or both.
+
 Served at https://pkg.solidping.io. The Arch repository moved here from [fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch) (`arch.solidping.io`), which keeps working for existing users.
 
 ## Install
@@ -19,6 +21,8 @@ sudo apt install solidping
 sudo systemctl enable --now solidping
 ```
 
+The CLI alone: `sudo apt install solidping-client`.
+
 ### Fedora, RHEL, Rocky Linux, AlmaLinux
 
 ```bash
@@ -27,7 +31,7 @@ sudo dnf install solidping
 sudo systemctl enable --now solidping
 ```
 
-dnf asks to import the key on the first install: check the fingerprint above.
+The CLI alone: `sudo dnf install solidping-client`. dnf asks to import the key on the first install: check the fingerprint above.
 
 ### openSUSE
 
@@ -37,6 +41,8 @@ sudo zypper addrepo https://pkg.solidping.io/solidping.repo
 sudo zypper install solidping
 sudo systemctl enable --now solidping
 ```
+
+The CLI alone: `sudo zypper install solidping-client`.
 
 ### Alpine Linux
 
@@ -48,6 +54,8 @@ sudo apk add solidping
 sudo rc-update add solidping
 sudo rc-service solidping start
 ```
+
+The CLI alone: `sudo apk add solidping-client`.
 
 ### Arch Linux, CachyOS, EndeavourOS, Manjaro
 
@@ -72,20 +80,22 @@ sudo pacman -Sy solidping-bin
 sudo systemctl enable --now solidping
 ```
 
+The CLI alone: `sudo pacman -Sy solidping-client-bin`.
+
 Already using `Server = https://arch.solidping.io/$arch`? It keeps working, with the same key and the same `solidping-bin` package: to switch, replace that `Server` line with the one above and run `sudo pacman -Sy`.
 
 ### Then
 
-SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`, `pacman -Syu`) moves it to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
+SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`, `pacman -Syu`) moves it (and `sp`) to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
 
 ## How it works
 
-- `versions.env` holds the packaged SolidPing release, the package release and the nfpm version. Renovate bumps the first and the last, and automerges the PR once its build passes.
-- `nfpm.yaml` describes the package; `pkg/` holds what goes in it: `solidping.service` (the unit of the `solidping-bin` AUR package in `deploy/aur/` of the main repository, hardening unchanged), `solidping.sysusers`, `solidping.openrc` (Alpine) and the maintainer scripts. `postinstall.sh` creates the account (`systemd-sysusers`, else `useradd`, else BusyBox `adduser`) and `/var/lib/solidping`, and prints how to start the service.
-- `build.sh` runs `scripts/build-packages.sh` in `debian:stable` (downloads the release binaries and checks them against `solidping-checksums.txt`, builds 9 packages with nfpm, signs the RPMs, generates and signs the APT repository with `apt-ftparchive` and the RPM repository with `createrepo_c`), then `scripts/index-apk.sh` in `alpine:latest` (`apk index` + `abuild-sign`), then `scripts/build-arch.sh` in `archlinux:base-devel` (fills the `arch/PKGBUILD` template with the version, the release and the checksums, builds `solidping-bin` for each architecture with `makepkg`, signs it and its database with `repo-add --sign`). The Arch package ships the same `pkg/solidping.service` and `pkg/solidping.sysusers` as the others, plus `arch/solidping-bin.install` (the post-install message).
-- `test.sh` serves the result over HTTP on a Docker network and runs `scripts/test-install.sh` in `debian:stable`, `ubuntu:latest`, `fedora:latest`, `almalinux:9`, `opensuse/tumbleweed`, `alpine:latest` and `archlinux:latest`: the README steps with signature checks on, then `solidping --version`, the account, the data folder (not on Arch, where `StateDirectory=` creates it), the service files, and removal. amd64 only. The workflow prints the size of the published site: GitHub Pages caps it at about 1 GB, and one version of all four repositories takes about 0.7 GB.
+- `versions.env` holds the packaged SolidPing release, the package release and the nfpm version. Renovate bumps the first and the last, and automerges the PR once its build passes. `SOLIDPING_VERSION` and `PACKAGE_RELEASE` are the version of every package, `solidping` and `solidping-client` alike.
+- `nfpm.yaml` describes the package; `pkg/` holds what goes in it: `solidping.service` (the unit of the `solidping-bin` AUR package in `deploy/aur/` of the main repository, hardening unchanged), `solidping.sysusers`, `solidping.openrc` (Alpine) and the maintainer scripts. `postinstall.sh` creates the account (`systemd-sysusers`, else `useradd`, else BusyBox `adduser`) and `/var/lib/solidping`, and prints how to start the service. `nfpm-client.yaml` describes `solidping-client`: the release's `sp` binary and nothing else.
+- `build.sh` runs `scripts/build-packages.sh` in `debian:stable` (downloads the release binaries and checks them against `solidping-checksums.txt` and `sp-checksums.txt`, builds 18 packages with nfpm: `solidping` and `solidping-client` in 3 formats for 3 architectures, signs the RPMs, generates and signs the APT repository with `apt-ftparchive` and the RPM repository with `createrepo_c`), then `scripts/index-apk.sh` in `alpine:latest` (`apk index` + `abuild-sign`), then `scripts/build-arch.sh` in `archlinux:base-devel` (fills the `arch/solidping-bin/PKGBUILD` and `arch/solidping-client-bin/PKGBUILD` templates with the version, the release and the checksums, builds both packages for each architecture with `makepkg`, signs them and their database with `repo-add --sign`). `solidping-bin` ships the same `pkg/solidping.service` and `pkg/solidping.sysusers` as the others, plus `arch/solidping-bin/solidping-bin.install` (the post-install message). The names follow the Arch convention for prebuilt binaries (`-bin`); `solidping-client-bin` provides `solidping-client`.
+- `test.sh` serves the result over HTTP on a Docker network and runs `scripts/test-install.sh` in `debian:stable`, `ubuntu:latest`, `fedora:latest`, `almalinux:9`, `opensuse/tumbleweed`, `alpine:latest` and `archlinux:latest`: the README steps with signature checks on, then `solidping-client` alone (`sp --version`, `sp --help`, no server files, removal), then `solidping` (`solidping --version`, no `sp`, the account, the data folder (not on Arch, where `StateDirectory=` creates it), the service files, and removal). amd64 only. The workflow prints the size of the published site: GitHub Pages caps it at about 1 GB, and one version of all four repositories takes about 0.7 GB.
 - Each push to `main` builds, tests and publishes to GitHub Pages. Pull requests build and test only. Only the current version is kept.
-- Layout of the site: `deb/` (`dists/stable/{InRelease,Release,Release.gpg}`, `pool/`), `rpm/` (`repodata/` with `repomd.xml.asc`, one directory per architecture), `apk/<arch>/APKINDEX.tar.gz`, `arch/<arch>/` (`solidping.db` and its `.sig`, the package and its `.sig`), and at the root `solidping.gpg` (binary key, for `signed-by`), `solidping.asc` (armored), `solidping-packages.rsa.pub`, `solidping-arch.gpg` (armored, for `pacman-key --add`), `solidping.repo`.
+- Layout of the site: `deb/` (`dists/stable/{InRelease,Release,Release.gpg}`, `pool/main/s/{solidping,solidping-client}/`), `rpm/` (`repodata/` with `repomd.xml.asc`, one directory per architecture), `apk/<arch>/APKINDEX.tar.gz`, `arch/<arch>/` (`solidping.db` and its `.sig`, the packages and their `.sig`), and at the root `solidping.gpg` (binary key, for `signed-by`), `solidping.asc` (armored), `solidping-packages.rsa.pub`, `solidping-arch.gpg` (armored, for `pacman-key --add`), `solidping.repo`.
 - The site is served at `pkg.solidping.io`: a CNAME to `fclairamb.github.io.` in the OVH zone of `solidping.io`, and the custom domain of this repository's Pages (`CNAME` file). Keep both while the repository is live, and delete the DNS record if Pages is ever turned off: a CNAME to GitHub Pages that no site claims can be taken over.
 - To republish the same version with a packaging fix, bump `PACKAGE_RELEASE`: it is the release of every package (`-N` of the deb and rpm, `-rN` of the apk, `pkgrel` of the Arch package). Reset it to 1 when `SOLIDPING_VERSION` moves (Renovate does not).
 

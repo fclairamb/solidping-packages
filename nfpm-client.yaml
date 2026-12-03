@@ -1,0 +1,40 @@
+# nfpm configuration of the solidping-client .deb, .rpm and .apk packages:
+# the SolidPing CLI, sp, alone. No service, no account, no scripts, and no
+# dependency on the solidping package (nor it on this one). Built by
+# scripts/build-packages.sh next to nfpm.yaml, with the release binary of the
+# architecture at .build/sp and the same variables.
+name: solidping-client
+arch: ${ARCH}
+platform: linux
+version: ${SOLIDPING_VERSION}
+release: ${PACKAGE_RELEASE}
+section: net
+priority: optional
+maintainer: Florent Clairambault <florent@solidping.io>
+vendor: SolidPing
+homepage: https://www.solidping.io
+license: AGPL-3.0-only
+description: |-
+  SolidPing CLI (sp): manage and monitor SolidPing instances
+  The command-line client of SolidPing: checks, incidents, status pages and
+  the other resources of a SolidPing server, from a terminal or a script.
+
+contents:
+  - src: .build/sp
+    dst: /usr/bin/sp
+    file_info:
+      mode: 0755
+
+deb:
+  compression: xz
+
+rpm:
+  group: Applications/System
+  compression: zstd
+  signature:
+    key_file: ${RPM_KEY_FILE}
+
+apk:
+  signature:
+    key_file: ${APK_KEY_FILE}
+    key_name: solidping-packages.rsa.pub

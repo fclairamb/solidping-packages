@@ -17,6 +17,7 @@
 <body>
 <h1>SolidPing package repositories</h1>
 <p>Signed APT, RPM, APK and pacman repositories of <a href="https://github.com/fclairamb/solidping">SolidPing</a>: the release binary in <code>/usr/bin/solidping</code>, a service (systemd, or OpenRC on Alpine) and a <code>solidping</code> system account. Architectures: <code>amd64</code>/<code>x86_64</code>, <code>arm64</code>/<code>aarch64</code>, <code>riscv64</code>. The service is not started on install.</p>
+<p>The CLI, <code>sp</code>, comes alone in <code>solidping-client</code> (<code>solidping-client-bin</code> on Arch): <code>/usr/bin/sp</code>, to manage and monitor SolidPing instances. No service, no account, no dependency on <code>solidping</code>: install one, the other or both.</p>
 <p>Signing key fingerprint (APT and RPM): <code>9426 5728 EAFC A6B5 DF73 EC44 4C41 56A6 E8CD FEA4</code>.</p>
 
 <h2 id="debian">Debian, Ubuntu</h2>
@@ -26,17 +27,20 @@ echo "deb [signed-by=/etc/apt/keyrings/solidping.gpg] https://pkg.solidping.io/d
 sudo apt update
 sudo apt install solidping
 sudo systemctl enable --now solidping</code></pre>
+<p>The CLI alone: <code>sudo apt install solidping-client</code></p>
 
 <h2 id="fedora">Fedora, RHEL, Rocky Linux, AlmaLinux</h2>
 <pre><code>sudo curl -fsSL -o /etc/yum.repos.d/solidping.repo https://pkg.solidping.io/solidping.repo
 sudo dnf install solidping
 sudo systemctl enable --now solidping</code></pre>
+<p>The CLI alone: <code>sudo dnf install solidping-client</code></p>
 
 <h2 id="opensuse">openSUSE</h2>
 <pre><code>sudo rpm --import https://pkg.solidping.io/solidping.asc
 sudo zypper addrepo https://pkg.solidping.io/solidping.repo
 sudo zypper install solidping
 sudo systemctl enable --now solidping</code></pre>
+<p>The CLI alone: <code>sudo zypper install solidping-client</code></p>
 
 <h2 id="alpine">Alpine Linux</h2>
 <pre><code>sudo wget -O /etc/apk/keys/solidping-packages.rsa.pub https://pkg.solidping.io/solidping-packages.rsa.pub
@@ -45,6 +49,7 @@ sudo apk update
 sudo apk add solidping
 sudo rc-update add solidping
 sudo rc-service solidping start</code></pre>
+<p>The CLI alone: <code>sudo apk add solidping-client</code></p>
 
 <h2 id="arch">Arch Linux, CachyOS, EndeavourOS, Manjaro</h2>
 <p>Trust the signing key of the Arch repository (fingerprint <code>5750 3231 B9BC 8463 C99B C310 87F4 C87E 4672 3C31</code>):</p>
@@ -55,6 +60,7 @@ sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31</code></pre
 Server = https://pkg.solidping.io/arch/$arch</code></pre>
 <pre><code>sudo pacman -Sy solidping-bin
 sudo systemctl enable --now solidping</code></pre>
+<p>The CLI alone: <code>sudo pacman -Sy solidping-client-bin</code></p>
 <p class="muted">Already using <code>https://arch.solidping.io/$arch</code>? It keeps working, with the same key: only the <code>Server</code> line changes.</p>
 
 <p>SolidPing listens on <code>http://localhost:4000</code>. Its data lives in <code>/var/lib/solidping</code>. The first login is printed in <code>sudo journalctl -u solidping</code> (<code>/var/log/solidping.log</code> on Alpine). The usual system upgrade keeps it up to date.</p>

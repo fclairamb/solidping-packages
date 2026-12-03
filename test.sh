@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Serves a repository built by build.sh over HTTP on a Docker network and
-# installs solidping from it in a container of each supported distribution
-# (scripts/test-install.sh).
+# installs solidping-client and solidping from it in a container of each
+# supported distribution (scripts/test-install.sh).
 #
 #   ./test.sh [out] [image...]     (out defaults to public, images to all)
 #
@@ -57,4 +57,4 @@ if [[ ${#failed[@]} -gt 0 ]]; then
   echo "test.sh: failed on ${failed[*]}" >&2
   exit 1
 fi
-echo "test.sh: solidping installs on ${images[*]}"
+echo "test.sh: solidping-client and solidping install on ${images[*]}"
