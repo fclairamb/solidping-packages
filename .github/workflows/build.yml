@@ -95,7 +95,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
           token: ${{ github.event.pull_request.user.login == 'renovate[bot]' && secrets.CI_PAT || github.token }}
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
 
       - name: nix/sources.json matches versions.env
         env:
