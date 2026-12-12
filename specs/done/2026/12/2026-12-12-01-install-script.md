@@ -126,3 +126,13 @@ Not covered in CI, and written as such in the README: a real service start on Fe
 - `solidping update` (in-place upgrade of a binary install) is a product feature of fclairamb/solidping. With the binary method, re-running the script upgrades.
 - Signing the release binaries (GitHub artifact attestations or cosign) so the binary method proves origin and not only integrity: a separate spec in fclairamb/solidping.
 - Installing a private-location agent with the same script.
+
+## Implementation notes
+
+Where the implementation differs from the text above:
+
+- The health check waits up to 60 seconds, not 30: a first start runs the migrations.
+- The non-root-without-sudo case runs on `debian:stable` only, with the other failure paths (`scripts/test-install-script-negative.sh`), not on all seven images.
+- The checksum fixtures are a tiny gzipped script served from `file://` folders, not a real release archive: they test the verification logic without a network. The real release binary is exercised by the binary run of `test-systemd.sh` on the runner.
+- The daily smoke test runs the one-liner from `https://pkg.solidping.io/install.sh`, and checks the `solidping.io/install.sh` redirect only once the repository variable `SMOKE_CHECK_REDIRECT` is `true` (set it when fclairamb/solidping spec `2026-12-12-05` is deployed).
+- Truncation safety: on top of the functions-only layout, `main` refuses to run unless its last argument is the marker written on the script's last line, so a copy cut inside that line (`main` alone, for example) does nothing either.
