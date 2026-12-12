@@ -26,7 +26,7 @@ jobs:
 
       - name: Lint install.sh and the test scripts
         run: |
-          shellcheck install.sh scripts/test-install*.sh
+          shellcheck install.sh scripts/test-install*.sh scripts/update-nix-sources.sh
           shellcheck -x test.sh test-systemd.sh
           dash -n install.sh
 
@@ -81,8 +81,53 @@ jobs:
       - name: Start the service with install.sh (${{ matrix.mode }})
         run: ./test-systemd.sh ${{ matrix.mode }} public
 
+  # The Nix flake (flake.nix, nix/): nix/sources.json must match versions.env,
+  # the two binaries build, and the NixOS VM test starts the service. On a
+  # Renovate PR that bumps SOLIDPING_VERSION, the job writes the new
+  # sources.json and pushes it to the PR with CI_PAT (a push with
+  # GITHUB_TOKEN would not run CI again), then that run does the checks.
+  nix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          token: ${{ github.event.pull_request.user.login == 'renovate[bot]' && secrets.CI_PAT || github.token }}
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: nix/sources.json matches versions.env
+        env:
+          RENOVATE_PR: ${{ github.event.pull_request.user.login == 'renovate[bot]' }}
+          HAS_PAT: ${{ secrets.CI_PAT != '' }}
+        run: |
+          if scripts/update-nix-sources.sh --check; then
+            exit 0
+          fi
+          if [ "$RENOVATE_PR" = true ] && [ "$HAS_PAT" = true ]; then
+            scripts/update-nix-sources.sh
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(nix): update nix/sources.json" nix/sources.json
+            git push
+            echo "::notice::nix/sources.json updated and pushed: the checks run on that commit"
+            echo "PUSHED=1" >>"$GITHUB_ENV"
+            exit 0
+          fi
+          echo "::error::nix/sources.json is stale: run scripts/update-nix-sources.sh and commit it"
+          exit 1
+
+      - name: Build the packages and run the NixOS VM test
+        if: env.PUSHED != '1'
+        run: |
+          nix build -L .#solidping .#sp
+          ./result/bin/solidping --version
+          ./result-1/bin/sp --version
+          nix flake check -L
+
   deploy:
-    needs: [build, service-start]
+    needs: [build, service-start, nix]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

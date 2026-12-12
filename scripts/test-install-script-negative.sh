@@ -1,6 +1,6 @@
 #!/bin/sh
 # The failure paths of install.sh, in a debian:stable container: a truncated
-# download does nothing, an unsupported distribution and a user without root
+# download does nothing, an unsupported distribution, NixOS and a user without root
 # or sudo get an error and no change, and the binary method refuses an
 # archive whose checksum is wrong or missing (positive control: the right
 # checksum installs it). The release folders are file:// fixtures, built here.
@@ -60,6 +60,20 @@ esac
 cp /tmp/os-release /etc/os-release
 nothing_changed "unsupported distribution"
 
+# 2b. NixOS, with either method: pointed to the flake, nothing changed.
+for method in package binary; do
+  sed -i 's/^ID=.*/ID=nixos/; s/^ID_LIKE=.*//' /etc/os-release
+  if out="$(SOLIDPING_REPO_URL="$repo" sh /tmp/install.sh --method "$method" 2>&1)"; then
+    fail "NixOS was accepted with --method $method"
+  fi
+  case "$out" in
+    *"on NixOS, use the flake"*"services.solidping.enable"*) ;;
+    *) fail "unexpected message on NixOS with --method $method: $out" ;;
+  esac
+  cp /tmp/os-release /etc/os-release
+  nothing_changed "NixOS, --method $method"
+done
+
 # 3. A user who is not root and has no sudo.
 useradd -m alice
 if out="$(su alice -c "SOLIDPING_REPO_URL=$repo sh /tmp/install.sh" 2>&1)"; then
@@ -101,4 +115,4 @@ test "$(stat -c '%U %a' /usr/local/bin/solidping)" = "root 755" || fail "the bin
 SOLIDPING_RELEASE_URL=file:///tmp/rel-good sh /tmp/install.sh --uninstall
 [ -e /usr/local/bin/solidping ] && fail "--uninstall kept the binary"
 
-echo "test-install-script-negative.sh: truncation, unsupported system, no root and bad checksums all refused, good checksum installed"
+echo "test-install-script-negative.sh: truncation, unsupported system, NixOS, no root and bad checksums all refused, good checksum installed"
