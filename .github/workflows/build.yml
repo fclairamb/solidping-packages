@@ -1,8 +1,9 @@
 name: build
 
 # Every push to main (a Renovate bump of versions.env, a packaging fix)
-# rebuilds the four repositories (APT, RPM, APK, pacman) and replaces the GitHub Pages site with
-# them. Pull requests build and install-test them without publishing.
+# rebuilds the four repositories (APT, RPM, APK, pacman) and install.sh, and
+# replaces the GitHub Pages site with them. Pull requests build and
+# install-test them without publishing.
 on:
   push:
     branches: [main]
@@ -19,9 +20,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+
+      - name: Lint install.sh and the test scripts
+        run: |
+          shellcheck install.sh scripts/test-install*.sh
+          shellcheck -x test.sh test-systemd.sh
+          dash -n install.sh
 
       - name: Build the repositories
         env:
@@ -30,8 +37,15 @@ jobs:
           ARCH_GPG_PRIVATE_KEY: ${{ secrets.ARCH_GPG_PRIVATE_KEY }}
         run: ./build.sh public
 
-      - name: Install solidping-client and solidping from them on each distribution
+      - name: Install solidping-client and solidping from them on each distribution, with the README steps and with install.sh
         run: ./test.sh public
+
+      - name: Keep the repositories for the service start tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: repositories
+          path: public
+          retention-days: 3
 
       - name: Published size
         run: du -sh public && du -sh public/*
@@ -41,8 +55,34 @@ jobs:
         with:
           path: public
 
-  deploy:
+  # install.sh starting the service for real, which the containers of
+  # test.sh can't do: on the runner itself (amd64 and arm64, the package then
+  # the release binary), and in an Arch container running systemd.
+  service-start:
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            mode: host
+          - runner: ubuntu-24.04-arm
+            mode: host
+          - runner: ubuntu-latest
+            mode: arch
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: repositories
+          path: public
+      - name: Start the service with install.sh (${{ matrix.mode }})
+        run: ./test-systemd.sh ${{ matrix.mode }} public
+
+  deploy:
+    needs: [build, service-start]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

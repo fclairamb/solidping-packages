@@ -155,10 +155,11 @@ for arch in "${arches[@]}"; do
   done
 done
 
-# Keys, repository file and landing page at the root.
+# Keys, repository file, installer and landing page at the root.
 cp keys/solidping.asc keys/solidping-packages.rsa.pub keys/solidping-arch.gpg "$out/"
 gpg --batch --yes --dearmor -o "$out/solidping.gpg" keys/solidping.asc
-cp solidping.repo index.html "$out/"
+cp solidping.repo index.html install.sh "$out/"
+chmod 0644 "$out/install.sh"
 [[ -f CNAME ]] && cp CNAME "$out/"
 
 echo "build-packages.sh: ${packages[*]} $SOLIDPING_VERSION-$PACKAGE_RELEASE in $out (${arches[*]}), signed: ${key:-no}"

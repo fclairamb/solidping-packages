@@ -1,0 +1,55 @@
+name: smoke
+
+# Once a day, the public one-liner exactly as a user runs it, against the
+# published site: catches a failed Pages deploy, a broken install.sh, an
+# expired key or a dead redirect. A failure opens an issue, or comments on
+# the one still open.
+#
+# It checks pkg.solidping.io/install.sh, then that solidping.io/install.sh
+# redirects to it (fclairamb/solidping, spec 2026-12-12-05). Until that
+# redirect is deployed, the second step is skipped: set the repository
+# variable SMOKE_CHECK_REDIRECT to true once it is.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install with the public one-liner in debian:stable
+        run: |
+          docker run --rm debian:stable sh -euc '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
+            curl -fsSL https://pkg.solidping.io/install.sh | sh -s -- --no-start
+            solidping --version
+          '
+
+      - name: solidping.io/install.sh redirects to it
+        if: vars.SMOKE_CHECK_REDIRECT == 'true'
+        run: |
+          location="$(curl -fsSI https://solidping.io/install.sh | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')"
+          echo "Location: $location"
+          test "$location" = "https://pkg.solidping.io/install.sh"
+
+      - name: Report the failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Daily install.sh smoke test fails"
+          number="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[0].number')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$GITHUB_REPOSITORY" --body "Still failing: $RUN_URL"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" \
+              --body "The public one-liner failed in debian:stable: $RUN_URL"
+          fi

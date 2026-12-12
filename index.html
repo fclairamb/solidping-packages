@@ -20,6 +20,10 @@
 <p>The CLI, <code>sp</code>, comes alone in <code>solidping-client</code> (<code>solidping-client-bin</code> on Arch): <code>/usr/bin/sp</code>, to manage and monitor SolidPing instances. No service, no account, no dependency on <code>solidping</code>: install one, the other or both.</p>
 <p>Signing key fingerprint (APT and RPM): <code>9426 5728 EAFC A6B5 DF73 EC44 4C41 56A6 E8CD FEA4</code>.</p>
 
+<h2 id="install-sh">One command</h2>
+<pre><code>curl -fsSL https://solidping.io/install.sh | sh</code></pre>
+<p>It runs the steps below for your distribution (Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch and their derivatives), starts the service and prints the first login. Read it first: <a href="install.sh">install.sh</a>, or <code>sh install.sh --help</code>. The CLI alone: <code>curl -fsSL https://solidping.io/install.sh | sh -s -- --client</code>. Remove: <code>--uninstall</code> (keeps the data) or <code>--uninstall --purge</code>.</p>
+
 <h2 id="debian">Debian, Ubuntu</h2>
 <pre><code>sudo install -d -m 0755 /etc/apt/keyrings
 sudo curl -fsSL -o /etc/apt/keyrings/solidping.gpg https://pkg.solidping.io/solidping.gpg
