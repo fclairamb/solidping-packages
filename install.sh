@@ -558,11 +558,18 @@ server_logs() { # lines
   fi
 }
 
+# The line the server logs once, when it creates the database, with the
+# generated admin password ("First login: generated admin password ...").
+# Later starts log another "First login ..." line that only points back to
+# it, hence the exact prefix. Colour codes are stripped.
 first_login_line() {
+  esc="$(printf '\033')"
   if systemd_running; then
-    as_root journalctl -u solidping --no-pager -o cat 2>/dev/null | grep 'First login' | tail -n 1 || true
+    as_root journalctl -u solidping --no-pager -o cat 2>/dev/null |
+      sed "s/$esc\[[0-9;]*m//g" | grep 'First login: generated' | tail -n 1 || true
   elif as_root test -f /var/log/solidping.log; then
-    as_root grep 'First login' /var/log/solidping.log 2>/dev/null | tail -n 1 || true
+    as_root cat /var/log/solidping.log 2>/dev/null |
+      sed "s/$esc\[[0-9;]*m//g" | grep 'First login: generated' | tail -n 1 || true
   fi
 }
 

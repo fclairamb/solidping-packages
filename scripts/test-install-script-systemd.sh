@@ -53,7 +53,8 @@ if [ -n "$version" ]; then
   esac
 fi
 grep -q "SolidPing is running: http://localhost:$port" /tmp/install.out || fail "no address printed"
-grep -q 'First login' /tmp/install.out || fail "no first login printed"
+# The generated password line, not the reminder later starts log.
+grep -q 'First login: generated admin password.*password=' /tmp/install.out || fail "no generated first login printed"
 
 # A second run restarts nothing it shouldn't and keeps the service up.
 if [ "$method" = package ]; then
