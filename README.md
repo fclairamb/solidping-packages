@@ -1,6 +1,6 @@
 # solidping-packages
 
-Signed APT, RPM, APK and pacman repositories for [SolidPing](https://github.com/fclairamb/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine, `pacman -S solidping-bin` on Arch Linux and its derivatives. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
+Signed APT, RPM, APK and pacman repositories for [SolidPing](https://github.com/fclairamb/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine, `pacman -S solidping-bin` on Arch Linux and its derivatives, and a Nix flake with a NixOS module. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
 
 The same repositories ship `solidping-client` (`solidping-client-bin` on Arch): the SolidPing CLI, `sp`, alone in `/usr/bin/sp`, to manage and monitor SolidPing instances from any machine. No service, no account, and neither package depends on the other: install one, the other or both.
 
@@ -114,6 +114,43 @@ The CLI alone: `sudo pacman -Sy solidping-client-bin`.
 
 Already using `Server = https://arch.solidping.io/$arch`? It keeps working, with the same key and the same `solidping-bin` package: to switch, replace that `Server` line with the one above and run `sudo pacman -Sy`.
 
+#### Nix and NixOS
+
+`install.sh` stops on NixOS: neither the packages nor `solidping service install` can write to `/usr` or `/etc/systemd/system` there. Use the flake of this repository instead. It installs the same release binaries, checked against the release's hashes, for Linux (amd64, arm64, riscv64) and macOS.
+
+```bash
+nix run github:fclairamb/solidping-packages            # the server
+nix run github:fclairamb/solidping-packages#sp         # the CLI
+nix profile add github:fclairamb/solidping-packages#sp
+```
+
+On NixOS, add the flake to your inputs and enable the service:
+
+```nix
+{
+  inputs.solidping.url = "github:fclairamb/solidping-packages";
+
+  outputs = { nixpkgs, solidping, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        solidping.nixosModules.default
+        {
+          services.solidping = {
+            enable = true;
+            port = 4000;                          # the default
+            openFirewall = true;
+            settings.SP_ADMIN_EMAIL = "admin@acme.com";
+            environmentFile = "/run/secrets/solidping.env";  # SP_ADMIN_PASSWORD=..., kept out of the store
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+The service is the one the other packages ship: the `solidping` account, data in `/var/lib/solidping` (its `config.env` is read too), the first login in `journalctl -u solidping`. `settings` takes any `SP_*` variable. Those values end up in the Nix store, so put secrets in `environmentFile`. `nix flake update solidping` moves it to the latest release. `overlays.default` adds `solidping` and `solidping-client` to `pkgs`.
+
 #### Then
 
 SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`, `pacman -Syu`) moves it (and `sp`) to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
@@ -123,8 +160,9 @@ SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`
 - `versions.env` holds the packaged SolidPing release, the package release and the nfpm version. Renovate bumps the first and the last, and automerges the PR once its build passes. `SOLIDPING_VERSION` and `PACKAGE_RELEASE` are the version of every package, `solidping` and `solidping-client` alike.
 - `nfpm.yaml` describes the package; `pkg/` holds what goes in it: `solidping.service` (the unit of the `solidping-bin` AUR package in `deploy/aur/` of the main repository, hardening unchanged), `solidping.sysusers`, `solidping.openrc` (Alpine) and the maintainer scripts. `postinstall.sh` creates the account (`systemd-sysusers`, else `useradd`, else BusyBox `adduser`) and `/var/lib/solidping`, and prints how to start the service. `nfpm-client.yaml` describes `solidping-client`: the release's `sp` binary and nothing else.
 - `build.sh` runs `scripts/build-packages.sh` in `debian:stable` (downloads the release binaries and checks them against `solidping-checksums.txt` and `sp-checksums.txt`, builds 18 packages with nfpm: `solidping` and `solidping-client` in 3 formats for 3 architectures, signs the RPMs, generates and signs the APT repository with `apt-ftparchive` and the RPM repository with `createrepo_c`), then `scripts/index-apk.sh` in `alpine:latest` (`apk index` + `abuild-sign`), then `scripts/build-arch.sh` in `archlinux:base-devel` (fills the `arch/solidping-bin/PKGBUILD` and `arch/solidping-client-bin/PKGBUILD` templates with the version, the release and the checksums, builds both packages for each architecture with `makepkg`, signs them and their database with `repo-add --sign`). `solidping-bin` ships the same `pkg/solidping.service` and `pkg/solidping.sysusers` as the others, plus `arch/solidping-bin/solidping-bin.install` (the post-install message). The names follow the Arch convention for prebuilt binaries (`-bin`); `solidping-client-bin` provides `solidping-client`.
-- `install.sh` is the one-command installer, published at the root of the site. Its tests: `test.sh` runs it piped into `sh` in each distribution container (`scripts/test-install-script.sh`: version, signature checks still on, `config.env`, a second run that changes nothing, `--uninstall`, `--purge`, `--client`) and its failure paths on Debian (`scripts/test-install-script-negative.sh`: truncated downloads, unsupported distribution, no root and no `sudo`, wrong or missing checksum). Containers have no init, so `test-systemd.sh` starts the service for real: on the runner itself, amd64 and arm64, with the package then the release binary, and in an Arch container running systemd. A real start on Fedora, openSUSE (systemd) and Alpine (OpenRC) is not tested. `.github/workflows/smoke.yml` runs the public one-liner every day and opens an issue when it fails.
+- `install.sh` is the one-command installer, published at the root of the site. Its tests: `test.sh` runs it piped into `sh` in each distribution container (`scripts/test-install-script.sh`: version, signature checks still on, `config.env`, a second run that changes nothing, `--uninstall`, `--purge`, `--client`) and its failure paths on Debian (`scripts/test-install-script-negative.sh`: truncated downloads, unsupported distribution, NixOS, no root and no `sudo`, wrong or missing checksum). Containers have no init, so `test-systemd.sh` starts the service for real: on the runner itself, amd64 and arm64, with the package then the release binary, and in an Arch container running systemd. A real start on Fedora, openSUSE (systemd) and Alpine (OpenRC) is not tested. `.github/workflows/smoke.yml` runs the public one-liner every day and opens an issue when it fails.
 - `test.sh` serves the result over HTTP on a Docker network and runs `scripts/test-install.sh` in `debian:stable`, `ubuntu:latest`, `fedora:latest`, `almalinux:9`, `opensuse/tumbleweed`, `alpine:latest` and `archlinux:latest`: the README steps with signature checks on, then `solidping-client` alone (`sp --version`, `sp --help`, no server files, removal), then `solidping` (`solidping --version`, no `sp`, the account, the data folder (not on Arch, where `StateDirectory=` creates it), the service files, and removal). amd64 only. The workflow prints the size of the published site: GitHub Pages caps it at about 1 GB, and one version of all four repositories takes about 0.7 GB.
+- The Nix flake (`flake.nix`, `nix/`) packages the release binaries straight from GitHub: nothing of it is published on the site. `nix/sources.json` holds the version and the SRI hash of each binary, written by `scripts/update-nix-sources.sh` from `versions.env` and the release's checksum files. The `nix` job of the build checks that it matches `versions.env`, builds both packages and runs the NixOS VM test (`nix/test.nix`: the module starts the service, which answers on its port). On a Renovate PR that bumps `SOLIDPING_VERSION`, that job writes the new `sources.json` and pushes it to the PR with the `CI_PAT` secret, so the PR still automerges. Any other PR with a stale file fails: run `scripts/update-nix-sources.sh`. Renovate refreshes `flake.lock` (nixpkgs) every Monday. Locally: `nix flake check -L`.
 - Each push to `main` builds, tests and publishes to GitHub Pages. Pull requests build and test only. Only the current version is kept.
 - Layout of the site: `deb/` (`dists/stable/{InRelease,Release,Release.gpg}`, `pool/main/s/{solidping,solidping-client}/`), `rpm/` (`repodata/` with `repomd.xml.asc`, one directory per architecture), `apk/<arch>/APKINDEX.tar.gz`, `arch/<arch>/` (`solidping.db` and its `.sig`, the packages and their `.sig`), and at the root `solidping.gpg` (binary key, for `signed-by`), `solidping.asc` (armored), `solidping-packages.rsa.pub`, `solidping-arch.gpg` (armored, for `pacman-key --add`), `solidping.repo`.
 - The site is served at `pkg.solidping.io`: a CNAME to `fclairamb.github.io.` in the OVH zone of `solidping.io`, and the custom domain of this repository's Pages (`CNAME` file). Keep both while the repository is live, and delete the DNS record if Pages is ever turned off: a CNAME to GitHub Pages that no site claims can be taken over.

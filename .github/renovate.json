@@ -2,6 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "prConcurrentLimit": 1,
+  "nix": { "enabled": true },
+  "lockFileMaintenance": {
+    "description": "flake.lock (nixpkgs of the Nix flake), refreshed weekly",
+    "enabled": true,
+    "schedule": ["before 6am on monday"],
+    "automerge": true,
+    "automergeType": "pr",
+    "automergeStrategy": "squash",
+    "platformAutomerge": true
+  },
   "packageRules": [
     {
       "description": "Minor/patch/digest: automerge with squash",

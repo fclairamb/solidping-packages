@@ -246,6 +246,12 @@ detect_system() {
     OS_LIKE="$(sed -n 's/^ID_LIKE=//p' /etc/os-release | tr -d '"' | head -n 1)"
   fi
 
+  # NixOS: /etc/systemd/system and /usr are read-only and built from the
+  # system configuration, so neither method can work. The flake can.
+  if [ "$OS_ID" = nixos ]; then
+    die "on NixOS, use the flake of https://github.com/fclairamb/solidping-packages: services.solidping.enable = true; in your configuration, or nix run github:fclairamb/solidping-packages"
+  fi
+
   FAMILY=
   for id in $OS_ID $OS_LIKE; do
     case "$id" in

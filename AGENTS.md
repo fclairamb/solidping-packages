@@ -12,7 +12,10 @@ https://pkg.solidping.io, plus the one-command installer `install.sh`. How it wo
 - `install.sh` is POSIX `sh` (dash, BusyBox ash), every statement inside a function, called from
   the last line with its end marker. No interactive prompt, no default password, no telemetry.
 - Every change to `install.sh`, the packaging or the README steps runs, before the push:
-  `./build.sh public && ./test.sh public` (needs Docker), and `shellcheck install.sh scripts/test-install*.sh`.
+  `./build.sh public && ./test.sh public` (needs Docker), and `shellcheck install.sh scripts/test-install*.sh scripts/update-nix-sources.sh`.
+- The Nix flake follows `versions.env` through `nix/sources.json`: after a change of
+  `SOLIDPING_VERSION`, run `scripts/update-nix-sources.sh`. A change to `flake.nix` or `nix/`
+  runs `nix flake check -L` (the NixOS VM test) before the push.
 - Never name a real company: use `acme`. PR titles are conventional commits.
 
 ## Specs
