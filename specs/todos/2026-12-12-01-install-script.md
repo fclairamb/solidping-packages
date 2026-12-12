@@ -52,6 +52,7 @@ Behaviour:
 - Not root: re-run the privileged commands through `sudo`, or fail with one clear line when there is no `sudo`. Never ask for a password itself.
 - Downloads with `curl`, else `wget` (Alpine has no curl). On apt, install `ca-certificates` and `curl` only when missing.
 - The repository steps are exactly those of the README, signature checks on: `signed-by=` keyring on apt, `gpgcheck=1` and `repo_gpgcheck` as in `solidping.repo`, the key under its exact name in `/etc/apk/keys/`, `pacman-key --lsign-key` with the pinned fingerprint. Never `trusted=yes`, `--allow-untrusted`, `--nogpgcheck` or `SigLevel = Never`.
+- Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro: `ID=arch` or `arch` in `ID_LIKE`) are a first-class target, like the other four families: the script runs `pacman-key --init` when the keyring is not initialised, adds and locally signs our key, appends the `[solidping]` section to `/etc/pacman.conf`, then installs `solidping-bin` (`solidping-client-bin` with `--client`). `--uninstall` removes the package, the section and the key (`pacman-key --delete`).
 - Idempotent: a second run upgrades the package and duplicates no repository line, key or `pacman.conf` section.
 - Start: `systemctl enable --now solidping`, or `rc-update add` + `rc-service start` on Alpine. Without a running init (a container), skip the start and say how to run `solidping serve`.
 - After the start, wait up to 30 s for `http://127.0.0.1:<port>/api/mgmt/version`, then print the URL and the `First login` line found in `journalctl -u solidping` (`/var/log/solidping.log` on Alpine). If the service does not answer, exit non-zero and print the last 20 log lines.
@@ -95,7 +96,9 @@ Negative cases, on `debian:stable` only:
 
 Run this job on `ubuntu-latest` and `ubuntu-24.04-arm`, which also gives the first arm64 coverage of this repository.
 
-Not covered in CI, and written as such in the README: a real service start on Fedora, openSUSE, Arch (systemd) and Alpine (OpenRC). The package install and the service files are tested there by layer b, and the start command is one line per init system.
+**Arch, real service start.** The runner is Ubuntu, so Arch gets its own real start: an `archlinux:latest` container booted with systemd as PID 1 (`--privileged`, `/sbin/init`, cgroup mounted), in which `docker exec` runs the public command against the test server with the default flags. Same assertions as on the runner: `systemctl is-active solidping`, `/api/mgmt/version` answers, the `First login` line is printed, then `--uninstall --purge`. This also covers what `test-install.sh` skips on Arch today, the data folder created by `StateDirectory=`. If systemd does not boot in a container on the GitHub runner, say so in the PR and keep the layer b coverage rather than faking the start.
+
+Not covered in CI, and written as such in the README: a real service start on Fedora, openSUSE (systemd) and Alpine (OpenRC). The package install and the service files are tested there by layer b, and the start command is one line per init system.
 
 **d. Production smoke test.** A scheduled workflow (daily) runs the public command unchanged, `curl -fsSL https://solidping.io/install.sh | sh -s -- --no-start`, in a `debian:stable` container, and checks `solidping --version`. It catches a broken redirect, a broken Pages deploy and an expired key. A failure opens (or comments on) one issue in this repository.
 
