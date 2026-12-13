@@ -40,19 +40,35 @@ if [ -d /run/systemd/system ]; then
   systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 
-if [ -e /etc/init.d/solidping ] && [ ! -d /run/systemd/system ]; then
-  start='sudo rc-update add solidping && sudo rc-service solidping start'
-  restart='sudo rc-service solidping restart'
+# The commands below are printed with sudo where it is installed: Alpine has
+# none by default, and there the user is root or uses doas.
+sudo=
+command -v sudo >/dev/null 2>&1 && sudo='sudo '
+# Without a service manager (a container), the server runs in the foreground,
+# as the service would: as solidping, in its data folder, with config.env.
+foreground="${sudo}su -s /bin/sh -c 'cd /var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping"
+
+if [ -d /run/systemd/system ] || { [ ! -e /etc/init.d/solidping ] && command -v systemctl >/dev/null 2>&1; }; then
+  start="${sudo}systemctl enable --now solidping"
+  restart="${sudo}systemctl restart solidping"
+  logs="${sudo}journalctl -u solidping"
+elif [ -e /etc/init.d/solidping ] && command -v rc-service >/dev/null 2>&1; then
+  start="${sudo}rc-update add solidping && ${sudo}rc-service solidping start"
+  restart="${sudo}rc-service solidping restart"
   logs='/var/log/solidping.log'
 else
-  start='sudo systemctl enable --now solidping'
-  restart='sudo systemctl restart solidping'
-  logs='sudo journalctl -u solidping'
+  # The alpine image has no OpenRC (/etc/init.d/solidping can't run without
+  # /sbin/openrc-run), and the debian or fedora images no systemd.
+  start=
 fi
 
 if [ -n "$upgrade" ]; then
-  echo "SolidPing upgraded. If it is running, restart it to use the new version: $restart"
-else
+  if [ -n "$start" ]; then
+    echo "SolidPing upgraded. If it is running, restart it to use the new version: $restart"
+  else
+    echo "SolidPing upgraded. If it is running, restart it to use the new version."
+  fi
+elif [ -n "$start" ]; then
   cat <<MSG
 SolidPing is installed but not started. Start it, and at every boot, with:
   $start
@@ -60,5 +76,13 @@ It listens on http://localhost:4000. Its data (config.yml, config.env, the
 SQLite database) lives in /var/lib/solidping. The first login is printed in:
   $logs
 Don't run \`solidping service install\`: the package already ships the service.
+MSG
+else
+  cat <<MSG
+SolidPing is installed but not started, and no service manager runs here (a
+container?). Run it in the foreground with:
+  $foreground
+It listens on http://localhost:4000 and prints the first login. Its data
+(config.yml, config.env, the SQLite database) lives in /var/lib/solidping.
 MSG
 fi

@@ -4,6 +4,7 @@
 #
 #   curl -fsSL https://solidping.io/install.sh | sh
 #   curl -fsSL https://solidping.io/install.sh | sh -s -- --client
+#   wget -qO- https://solidping.io/install.sh | sh     (no curl: Alpine)
 #
 # Read it before you run it:
 #
@@ -60,6 +61,7 @@ Install SolidPing on Linux.
 
 Usage: install.sh [options]
        curl -fsSL https://solidping.io/install.sh | sh -s -- [options]
+       wget -qO- https://solidping.io/install.sh | sh -s -- [options]
 
   --client                 install the CLI (sp) instead of the server
   --no-start               install, but do not enable or start the service
@@ -579,6 +581,15 @@ first_login_line() {
   fi
 }
 
+# How to run the server without a service manager, as the service would: as
+# solidping, in its data folder, with config.env. su rather than sudo -u:
+# Alpine has no sudo, and BusyBox su takes the same options.
+foreground_command() {
+  prefix=
+  [ "$UID_NOW" -eq 0 ] || prefix='sudo '
+  printf "%ssu -s /bin/sh -c 'cd %s; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping" "$prefix" "$DATA_DIR"
+}
+
 start_server() {
   if [ -n "$NO_START" ]; then
     say "Not started (--no-start)."
@@ -603,7 +614,8 @@ start_server() {
     fi
   else
     say "No running service manager here (a container?): not started."
-    say "Run it with: cd $DATA_DIR && sudo -u solidping solidping serve"
+    say "Run it in the foreground with:"
+    say "  $(foreground_command)"
     return 0
   fi
 

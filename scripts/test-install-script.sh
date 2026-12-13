@@ -139,6 +139,38 @@ grep -qx 'PORT=4100' "$env_file" || fail "a second run changed PORT"
 grep -q 'bob@acme.com' "$env_file" && fail "a second run changed SP_ADMIN_EMAIL"
 [ "$(grep -c '^PORT=' "$env_file")" = 1 ] || fail "PORT is set twice"
 
+# 2b. No init in a container: install.sh says so and prints the foreground
+# command, with no sudo (none here, and root needs none); that command runs
+# the server on the configured port, from config.env.
+out="$(run 2>&1)" || fail "install.sh failed without --no-start: $out"
+echo "$out"
+cmd="$(printf '%s\n' "$out" | sed -n 's/^  \(su -s .*\)$/\1/p' | tail -n 1)"
+[ -n "$cmd" ] || fail "install.sh printed no foreground command"
+case "$out" in
+  *"sudo "*) fail "install.sh printed a sudo command as root: $out" ;;
+esac
+sh -c "$cmd" >/tmp/serve.log 2>&1 &
+serve_pid=$!
+i=0
+until if command -v curl >/dev/null 2>&1; then
+  curl -fsS -o /dev/null http://127.0.0.1:4100/api/mgmt/version 2>/dev/null
+else
+  wget -q -O /dev/null http://127.0.0.1:4100/api/mgmt/version 2>/dev/null
+fi; do
+  i=$((i + 1))
+  [ "$i" -lt 60 ] || { tail -n 20 /tmp/serve.log >&2; fail "the foreground command did not serve on port 4100: $cmd"; }
+  sleep 1
+done
+# su may fork: stop every solidping process, found by name (no pkill in
+# every image).
+for comm in /proc/[0-9]*/comm; do
+  [ "$(cat "$comm" 2>/dev/null)" = solidping ] || continue
+  pid="${comm#/proc/}"
+  kill "${pid%/comm}" 2>/dev/null || true
+done
+wait "$serve_pid" 2>/dev/null || true
+echo "the foreground command serves on port 4100: $cmd"
+
 # 3. --uninstall removes the package, the repository and the key, keeps the data.
 run --uninstall
 [ -e /usr/bin/solidping ] && fail "solidping still installed after --uninstall"

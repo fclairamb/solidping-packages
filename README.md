@@ -14,6 +14,12 @@ Served at https://pkg.solidping.io. The Arch repository moved here from [fclaira
 curl -fsSL https://solidping.io/install.sh | sh
 ```
 
+Without curl (the `alpine` image has only BusyBox `wget`):
+
+```sh
+wget -qO- https://solidping.io/install.sh | sh
+```
+
 `install.sh` (served at https://pkg.solidping.io/install.sh, which `solidping.io/install.sh` redirects to) runs the steps below for your distribution: it adds the signed repository, installs `solidping` with the package manager, starts the service, waits for it to answer and prints the address and the first login. Not root: it uses `sudo`. To read it first:
 
 ```bash
@@ -32,7 +38,7 @@ sh install.sh --help
 | `--uninstall` | stop and remove SolidPing, its repository and its key; keep `/var/lib/solidping` |
 | `--uninstall --purge` | also delete `/var/lib/solidping` and the `solidping` account |
 
-Options after `sh -s --` when piped: `curl -fsSL https://solidping.io/install.sh | sh -s -- --client`. Running it again upgrades in place; so does the usual system upgrade.
+Options after `sh -s --` when piped: `curl -fsSL https://solidping.io/install.sh | sh -s -- --client` (or `wget -qO- ... | sh -s -- --client`). Running it again upgrades in place; so does the usual system upgrade.
 
 Trust: the script comes from the same site and repository as the signing keys, so it adds no new party to trust. Packages are verified by the package manager. The binary method verifies a checksum, which proves the download is intact, not who built it. The whole script is functions called from its last line, which carries a marker: a download cut short runs nothing.
 
@@ -85,7 +91,7 @@ sudo rc-update add solidping
 sudo rc-service solidping start
 ```
 
-The CLI alone: `sudo apk add solidping-client`.
+The CLI alone: `sudo apk add solidping-client`. Alpine installs no `sudo` by default: run these as root (or with `doas`). The service is an OpenRC script, `/etc/init.d/solidping`; the `alpine` container image has no OpenRC, so there it can't run (the shell reports the script itself as `not found`, for want of `/sbin/openrc-run`): run the server in the foreground instead, as below.
 
 #### Arch Linux, CachyOS, EndeavourOS, Manjaro
 
@@ -154,6 +160,12 @@ The service is the one the other packages ship: the `solidping` account, data in
 #### Then
 
 SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`, `pacman -Syu`) moves it (and `sp`) to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
+
+In a container, with no systemd or OpenRC running, the service can't start: run the server in the foreground, as the service would (as `solidping`, in its data folder, with `config.env`):
+
+```sh
+su -s /bin/sh -c 'cd /var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping
+```
 
 ## How it works
 
