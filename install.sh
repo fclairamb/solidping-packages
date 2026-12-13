@@ -4,6 +4,7 @@
 #
 #   curl -fsSL https://solidping.io/install.sh | sh
 #   curl -fsSL https://solidping.io/install.sh | sh -s -- --client
+#   wget -qO- https://solidping.io/install.sh | sh     (no curl: Alpine)
 #
 # Read it before you run it:
 #
@@ -60,6 +61,7 @@ Install SolidPing on Linux.
 
 Usage: install.sh [options]
        curl -fsSL https://solidping.io/install.sh | sh -s -- [options]
+       wget -qO- https://solidping.io/install.sh | sh -s -- [options]
 
   --client                 install the CLI (sp) instead of the server
   --no-start               install, but do not enable or start the service
@@ -579,6 +581,21 @@ first_login_line() {
   fi
 }
 
+# How to run the server without a service manager, as the service would: as
+# solidping, in its data folder, with config.env. Containers lack one tool or
+# another: Alpine has su but no sudo, Fedora sudo but no su, both have chroot
+# (only coreutils' takes --userspec).
+foreground_command() {
+  inner="cd $DATA_DIR; export HOME=$DATA_DIR; set -a; [ -f config.env ] && . ./config.env; exec solidping serve"
+  if [ "$UID_NOW" -eq 0 ] && has su; then
+    printf "su -s /bin/sh -c '%s' solidping" "$inner"
+  elif has sudo; then
+    printf "sudo -u solidping sh -c '%s'" "$inner"
+  else
+    printf "chroot --userspec=solidping:solidping / sh -c '%s'" "$inner"
+  fi
+}
+
 start_server() {
   if [ -n "$NO_START" ]; then
     say "Not started (--no-start)."
@@ -603,7 +620,8 @@ start_server() {
     fi
   else
     say "No running service manager here (a container?): not started."
-    say "Run it with: cd $DATA_DIR && sudo -u solidping solidping serve"
+    say "Run it in the foreground with:"
+    say "  $(foreground_command)"
     return 0
   fi
 
