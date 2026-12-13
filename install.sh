@@ -582,12 +582,18 @@ first_login_line() {
 }
 
 # How to run the server without a service manager, as the service would: as
-# solidping, in its data folder, with config.env. su rather than sudo -u:
-# Alpine has no sudo, and BusyBox su takes the same options.
+# solidping, in its data folder, with config.env. Containers lack one tool or
+# another: Alpine has su but no sudo, Fedora sudo but no su, both have chroot
+# (only coreutils' takes --userspec).
 foreground_command() {
-  prefix=
-  [ "$UID_NOW" -eq 0 ] || prefix='sudo '
-  printf "%ssu -s /bin/sh -c 'cd %s; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping" "$prefix" "$DATA_DIR"
+  inner="cd $DATA_DIR; export HOME=$DATA_DIR; set -a; [ -f config.env ] && . ./config.env; exec solidping serve"
+  if [ "$UID_NOW" -eq 0 ] && has su; then
+    printf "su -s /bin/sh -c '%s' solidping" "$inner"
+  elif has sudo; then
+    printf "sudo -u solidping sh -c '%s'" "$inner"
+  else
+    printf "chroot --userspec=solidping:solidping / sh -c '%s'" "$inner"
+  fi
 }
 
 start_server() {

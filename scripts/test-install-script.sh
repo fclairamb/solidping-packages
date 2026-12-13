@@ -140,15 +140,17 @@ grep -q 'bob@acme.com' "$env_file" && fail "a second run changed SP_ADMIN_EMAIL"
 [ "$(grep -c '^PORT=' "$env_file")" = 1 ] || fail "PORT is set twice"
 
 # 2b. No init in a container: install.sh says so and prints the foreground
-# command, with no sudo (none here, and root needs none); that command runs
-# the server on the configured port, from config.env.
+# command, with no sudo where there is none; that command runs the server on
+# the configured port, from config.env.
 out="$(run 2>&1)" || fail "install.sh failed without --no-start: $out"
 echo "$out"
-cmd="$(printf '%s\n' "$out" | sed -n 's/^  \(su -s .*\)$/\1/p' | tail -n 1)"
+cmd="$(printf '%s\n' "$out" | sed -n '/Run it in the foreground with:/{n;s/^ *//;p;}' | tail -n 1)"
 [ -n "$cmd" ] || fail "install.sh printed no foreground command"
-case "$out" in
-  *"sudo "*) fail "install.sh printed a sudo command as root: $out" ;;
-esac
+if ! command -v sudo >/dev/null 2>&1; then
+  case "$cmd" in
+    *sudo*) fail "install.sh printed a sudo command, and there is no sudo: $cmd" ;;
+  esac
+fi
 sh -c "$cmd" >/tmp/serve.log 2>&1 &
 serve_pid=$!
 i=0

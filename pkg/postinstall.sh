@@ -46,7 +46,16 @@ sudo=
 command -v sudo >/dev/null 2>&1 && sudo='sudo '
 # Without a service manager (a container), the server runs in the foreground,
 # as the service would: as solidping, in its data folder, with config.env.
-foreground="${sudo}su -s /bin/sh -c 'cd /var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping"
+# Alpine has su but no sudo, Fedora sudo but no su; coreutils' chroot is the
+# last resort.
+inner='cd /var/lib/solidping; export HOME=/var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve'
+if [ -n "$sudo" ]; then
+  foreground="sudo -u solidping sh -c '$inner'"
+elif command -v su >/dev/null 2>&1; then
+  foreground="su -s /bin/sh -c '$inner' solidping"
+else
+  foreground="chroot --userspec=solidping:solidping / sh -c '$inner'"
+fi
 
 if [ -d /run/systemd/system ] || { [ ! -e /etc/init.d/solidping ] && command -v systemctl >/dev/null 2>&1; }; then
   start="${sudo}systemctl enable --now solidping"
