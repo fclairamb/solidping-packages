@@ -1,17 +1,17 @@
 {
-  "version": "0.69.2",
+  "version": "0.70.0",
   "solidping": {
-    "linux-amd64": "sha256-Gugulnc2JM5irwiyIMkfR3rfLgDoOiBoNstd84xo5hs=",
-    "linux-arm64": "sha256-ZOR5YU+S+aGDVsTi9fwwp0DnmhGrCfBXoWJusCOa8q8=",
-    "linux-riscv64": "sha256-mwBOPo9GO3Tpsf5c6DR/Mp+SVTuwNNhLvhe06Bozmdw=",
-    "darwin-amd64": "sha256-tCD1nd59rbOtwIJ/hK1CL1L0onTbBJEgGH5ZDTAShDs=",
-    "darwin-arm64": "sha256-uRS36RizKL6J1puoIWwb3DhIG2dOPhyfZDKL2FV5aRc="
+    "linux-amd64": "sha256-YF1mePX2pKikeXMfQKysBu1jDjhao7wp1FJiXXWcxGA=",
+    "linux-arm64": "sha256-GplaBgVctCQBosdCzu5eSNfQ+s/Ko635/qNT7m4zF4w=",
+    "linux-riscv64": "sha256-qqqJo2RLIEx0IQ8bH4+1riYehsRDBxdku3w+L8+jlX8=",
+    "darwin-amd64": "sha256-8dKnEjy3RPZRGqMCTX5iq9oslSKoOoeg57mIvol3iwI=",
+    "darwin-arm64": "sha256-vVWHr96bJo3xNbTprSa4pGX45xUXU7yM04cuEV+jGX0="
   },
   "sp": {
-    "linux-amd64": "sha256-fRc6aujVl8Sqz0WLiszccfvuguT+SQNJD3z3Y77Cjbg=",
-    "linux-arm64": "sha256-kY/5QkaYkFWvL8zsVMVtbT6gw7RwOLjoGgVietfd3Tk=",
-    "linux-riscv64": "sha256-T3IbjIZsKN4q6NzH80jowxkHCiDjxE+W0D+vyu7g5BI=",
-    "darwin-amd64": "sha256-qiQV3R3j1NC0jBcLfeeDBBmrpQsi93py+aSycvLHCoE=",
-    "darwin-arm64": "sha256-iILeNI4yEqdmobexXyCRQ6QYO7ivZz4t1MNewyoUy44="
+    "linux-amd64": "sha256-D23/SZkiasYtOHz9MPPQSu2S2keAl+3aCnMHwiGNVTQ=",
+    "linux-arm64": "sha256-rDdcC8tT3vIzF4YOeFMrazWa7mkKLpD7IcTMOREY2YY=",
+    "linux-riscv64": "sha256-M17qo2QmVulng6gp1+XAwHcU00oNaJ/6xilvrB3gnec=",
+    "darwin-amd64": "sha256-m3C3uaYKjQQPa8UPnQI/0IkzG5818fkVxLdx1nFrM60=",
+    "darwin-arm64": "sha256-R9Ms4wK/UwWuVQDc41csdTZ66dzIFXRgKKn+3YurRtQ="
   }
 }
