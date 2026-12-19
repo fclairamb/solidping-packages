@@ -60,7 +60,7 @@ in
         Environment variables of the server: each SP_* variable overrides the
         matching config.yml key (SP_DB_URL is db.url). They end up in the Nix
         store, readable by anyone: put secrets in environmentFile.
-        See https://solidping.io/docs/configuration.
+        See https://docs.solidping.io/configuration.
       '';
     };
 
@@ -91,7 +91,7 @@ in
 
     systemd.services.solidping = {
       description = "SolidPing monitoring";
-      documentation = [ "https://solidping.io/docs/installation/linux" ];
+      documentation = [ "https://docs.solidping.io/installation/linux" ];
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [
