@@ -33,7 +33,7 @@
 
 set -eu
 
-DOCS_URL=https://solidping.io/docs/installation/linux
+DOCS_URL=https://docs.solidping.io/installation/linux
 DATA_DIR=/var/lib/solidping
 BIN_PATH=/usr/local/bin
 # Pinned fingerprint of the Arch repository key (the README's lsign step).
@@ -228,16 +228,16 @@ parse_args() {
 detect_system() {
   [ "$(uname -s)" = Linux ] || {
     if [ "$(uname -s)" = Darwin ]; then
-      die "on macOS, use Homebrew: brew install fclairamb/tap/solidping (https://solidping.io/docs/installation/macos)"
+      die "on macOS, use Homebrew: brew install fclairamb/tap/solidping (https://docs.solidping.io/installation/macos)"
     fi
-    die "this installer is for Linux. Other systems: https://solidping.io/docs/installation/docker"
+    die "this installer is for Linux. Other systems: https://docs.solidping.io/installation/docker"
   }
 
   case "$(uname -m)" in
     x86_64 | amd64) ARCH=amd64 ;;
     aarch64 | arm64) ARCH=arm64 ;;
     riscv64) ARCH=riscv64 ;;
-    *) die "no SolidPing build for the $(uname -m) architecture (amd64, arm64 and riscv64 exist). Docker: https://solidping.io/docs/installation/docker" ;;
+    *) die "no SolidPing build for the $(uname -m) architecture (amd64, arm64 and riscv64 exist). Docker: https://docs.solidping.io/installation/docker" ;;
   esac
 
   OS_ID=
@@ -649,7 +649,7 @@ start_server() {
   else
     say "Sign in with your admin account (the database already existed)."
   fi
-  say "Configuration: $DATA_DIR/config.yml and config.env. Docs: https://solidping.io/docs/"
+  say "Configuration: $DATA_DIR/config.yml and config.env. Docs: https://docs.solidping.io/"
 }
 
 # ---------------------------------------------------------------------------

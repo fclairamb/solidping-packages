@@ -54,7 +54,7 @@ if out="$(SOLIDPING_REPO_URL="$repo" sh /tmp/install.sh --method package 2>&1)";
   fail "an unsupported distribution was accepted"
 fi
 case "$out" in
-  *"no SolidPing repository for this distribution"*"solidping.io/docs"*) ;;
+  *"no SolidPing repository for this distribution"*"docs.solidping.io"*) ;;
   *) fail "unexpected message for an unsupported distribution: $out" ;;
 esac
 cp /tmp/os-release /etc/os-release
