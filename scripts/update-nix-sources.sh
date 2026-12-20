@@ -18,7 +18,7 @@ main() {
 
   version="$(sed -n 's/^SOLIDPING_VERSION=//p' versions.env)"
   [ -n "$version" ] || die "no SOLIDPING_VERSION in versions.env"
-  rel="${SOLIDPING_RELEASE_URL:-https://github.com/fclairamb/solidping/releases}/download/v$version"
+  rel="${SOLIDPING_RELEASE_URL:-https://github.com/solidping/solidping/releases}/download/v$version"
 
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT

@@ -45,7 +45,7 @@ nfpm="$work/nfpm"
 
 # The release binaries, checked against their checksums file: solidping
 # (solidping-checksums.txt) and the CLI, sp (sp-checksums.txt).
-rel_url="https://github.com/fclairamb/solidping/releases/download/v${SOLIDPING_VERSION}"
+rel_url="https://github.com/solidping/solidping/releases/download/v${SOLIDPING_VERSION}"
 for bin in solidping sp; do
   curl -fsSL -o "$work/$bin-checksums.txt" "$rel_url/$bin-checksums.txt"
   for arch in "${arches[@]}"; do

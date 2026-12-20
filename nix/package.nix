@@ -17,7 +17,7 @@ stdenvNoCC.mkDerivation {
   inherit (sources) version;
 
   src = fetchurl {
-    url = "https://github.com/fclairamb/solidping/releases/download/v${sources.version}/${binary}-${target}.gz";
+    url = "https://github.com/solidping/solidping/releases/download/v${sources.version}/${binary}-${target}.gz";
     hash = sources.${binary}.${target};
   };
 
@@ -42,7 +42,7 @@ stdenvNoCC.mkDerivation {
   meta = {
     inherit description;
     homepage = "https://solidping.io";
-    changelog = "https://github.com/fclairamb/solidping/releases/tag/v${sources.version}";
+    changelog = "https://github.com/solidping/solidping/releases/tag/v${sources.version}";
     license = lib.licenses.agpl3Only;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     mainProgram = binary;
