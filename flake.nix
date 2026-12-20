@@ -1,8 +1,8 @@
 # SolidPing for Nix and NixOS: the release binaries (the same ones the APT,
 # RPM, APK and pacman repositories hold) and a NixOS module.
 #
-#   nix run github:fclairamb/solidping-packages            # the server
-#   nix run github:fclairamb/solidping-packages#sp         # the CLI
+#   nix run github:solidping/packages            # the server
+#   nix run github:solidping/packages#sp         # the CLI
 #   services.solidping.enable = true;                      # NixOS
 #
 # The version and the hashes are in nix/sources.json, written by

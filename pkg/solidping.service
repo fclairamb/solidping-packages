@@ -1,6 +1,6 @@
 # systemd unit shipped by the solidping .deb and .rpm packages. It is the unit
 # of the solidping-bin AUR package (deploy/aur/solidping-bin in
-# fclairamb/solidping), itself mirroring the one `solidping service install`
+# solidping/solidping), itself mirroring the one `solidping service install`
 # writes: the binary in /usr/bin, the data in /var/lib/solidping (created by
 # StateDirectory=), the account from solidping.sysusers. Don't also run
 # `solidping service install`: it would write a second unit in

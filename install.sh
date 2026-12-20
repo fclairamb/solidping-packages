@@ -22,11 +22,11 @@
 # `solidping service install`. Then it starts the service and prints the
 # address and the first login.
 #
-# Source and tests: https://github.com/fclairamb/solidping-packages
+# Source and tests: https://github.com/solidping/packages
 #
 # Two variables exist for the tests of that repository only:
 #   SOLIDPING_REPO_URL     default https://pkg.solidping.io
-#   SOLIDPING_RELEASE_URL  default https://github.com/fclairamb/solidping/releases
+#   SOLIDPING_RELEASE_URL  default https://github.com/solidping/solidping/releases
 #
 # Everything below is a function. The last line calls main with a trailing
 # marker that main checks: a download cut short anywhere executes nothing.
@@ -251,7 +251,7 @@ detect_system() {
   # NixOS: /etc/systemd/system and /usr are read-only and built from the
   # system configuration, so neither method can work. The flake can.
   if [ "$OS_ID" = nixos ]; then
-    die "on NixOS, use the flake of https://github.com/fclairamb/solidping-packages: services.solidping.enable = true; in your configuration, or nix run github:fclairamb/solidping-packages"
+    die "on NixOS, use the flake of https://github.com/solidping/packages: services.solidping.enable = true; in your configuration, or nix run github:solidping/packages"
   fi
 
   FAMILY=
@@ -772,7 +772,7 @@ main() {
 
   REPO_URL="${SOLIDPING_REPO_URL:-https://pkg.solidping.io}"
   REPO_URL="${REPO_URL%/}"
-  RELEASE_URL="${SOLIDPING_RELEASE_URL:-https://github.com/fclairamb/solidping/releases}"
+  RELEASE_URL="${SOLIDPING_RELEASE_URL:-https://github.com/solidping/solidping/releases}"
   RELEASE_URL="${RELEASE_URL%/}"
   case "$REPO_URL$RELEASE_URL" in
     *http://*) warn "a test URL over plain HTTP is in use: $REPO_URL $RELEASE_URL" ;;

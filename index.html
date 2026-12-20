@@ -16,7 +16,7 @@
 </head>
 <body>
 <h1>SolidPing package repositories</h1>
-<p>Signed APT, RPM, APK and pacman repositories of <a href="https://github.com/fclairamb/solidping">SolidPing</a>: the release binary in <code>/usr/bin/solidping</code>, a service (systemd, or OpenRC on Alpine) and a <code>solidping</code> system account. Architectures: <code>amd64</code>/<code>x86_64</code>, <code>arm64</code>/<code>aarch64</code>, <code>riscv64</code>. The service is not started on install.</p>
+<p>Signed APT, RPM, APK and pacman repositories of <a href="https://github.com/solidping/solidping">SolidPing</a>: the release binary in <code>/usr/bin/solidping</code>, a service (systemd, or OpenRC on Alpine) and a <code>solidping</code> system account. Architectures: <code>amd64</code>/<code>x86_64</code>, <code>arm64</code>/<code>aarch64</code>, <code>riscv64</code>. The service is not started on install.</p>
 <p>The CLI, <code>sp</code>, comes alone in <code>solidping-client</code> (<code>solidping-client-bin</code> on Arch): <code>/usr/bin/sp</code>, to manage and monitor SolidPing instances. No service, no account, no dependency on <code>solidping</code>: install one, the other or both.</p>
 <p>Signing key fingerprint (APT and RPM): <code>9426 5728 EAFC A6B5 DF73 EC44 4C41 56A6 E8CD FEA4</code>.</p>
 
@@ -69,6 +69,6 @@ sudo systemctl enable --now solidping</code></pre>
 
 <p>SolidPing listens on <code>http://localhost:4000</code>. Its data lives in <code>/var/lib/solidping</code>. The first login is printed in <code>sudo journalctl -u solidping</code> (<code>/var/log/solidping.log</code> on Alpine). The usual system upgrade keeps it up to date.</p>
 
-<p class="muted">Source and packaging: <a href="https://github.com/fclairamb/solidping-packages">fclairamb/solidping-packages</a>. Documentation: <a href="https://docs.solidping.io/installation/linux">docs.solidping.io</a>.</p>
+<p class="muted">Source and packaging: <a href="https://github.com/solidping/packages">solidping/packages</a>. Documentation: <a href="https://docs.solidping.io/installation/linux">docs.solidping.io</a>.</p>
 </body>
 </html>

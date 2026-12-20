@@ -23,7 +23,7 @@
     },
     {
       "description": "A SolidPing release (SOLIDPING_VERSION in versions.env): always automerged, whatever the update type. The PR's build installs the new packages on every distribution before it merges, and the merge publishes them. Must stay last: the last matching rule wins.",
-      "matchDepNames": ["fclairamb/solidping"],
+      "matchDepNames": ["solidping/solidping"],
       "semanticCommitType": "feat",
       "automerge": true,
       "automergeType": "pr",

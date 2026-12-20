@@ -19,7 +19,7 @@ out="$(realpath -m "$1")/arch"
 # shellcheck source=../versions.env
 . ./versions.env
 arches=(x86_64 aarch64 riscv64)
-# Release asset of each architecture, as fclairamb/solidping publishes them:
+# Release asset of each architecture, as solidping/solidping publishes them:
 # <binary>-linux-<asset_arch>.gz, listed in <binary>-checksums.txt.
 declare -A asset_arch=([x86_64]=amd64 [aarch64]=arm64 [riscv64]=riscv64)
 # Each package (a directory of arch/) and the release binary it ships.
@@ -42,7 +42,7 @@ mkdir -m 700 "$GNUPGHOME"
 
 # Each package's build folder: its PKGBUILD with the version and the
 # checksums filled (the binaries' from the release, the local files' here).
-rel_url="https://github.com/fclairamb/solidping/releases/download/v${SOLIDPING_VERSION}"
+rel_url="https://github.com/solidping/solidping/releases/download/v${SOLIDPING_VERSION}"
 for pkg in "${packages[@]}"; do
   bin="${binary[$pkg]}"
   dir="$work/pkg/$pkg"

@@ -6,7 +6,7 @@ name: smoke
 # the one still open.
 #
 # It checks pkg.solidping.io/install.sh, then that solidping.io/install.sh
-# redirects to it (fclairamb/solidping, spec 2026-12-12-05). Until that
+# redirects to it (solidping/solidping, spec 2026-12-12-05). Until that
 # redirect is deployed, the second step is skipped: set the repository
 # variable SMOKE_CHECK_REDIRECT to true once it is.
 on:

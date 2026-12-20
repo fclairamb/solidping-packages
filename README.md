@@ -1,6 +1,6 @@
 # solidping-packages
 
-Signed APT, RPM, APK and pacman repositories for [SolidPing](https://github.com/fclairamb/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine, `pacman -S solidping-bin` on Arch Linux and its derivatives, and a Nix flake with a NixOS module. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
+Signed APT, RPM, APK and pacman repositories for [SolidPing](https://github.com/solidping/solidping): `apt install solidping` on Debian and Ubuntu, `dnf install solidping` on Fedora and RHEL (Rocky Linux, AlmaLinux), `zypper install solidping` on openSUSE, `apk add solidping` on Alpine, `pacman -S solidping-bin` on Arch Linux and its derivatives, and a Nix flake with a NixOS module. The package holds the release binary in `/usr/bin/solidping`, a service (the systemd unit, or an OpenRC script on Alpine) and creates a `solidping` system account. It does not start the service. Architectures: `amd64`/`x86_64`, `arm64`/`aarch64`, `riscv64`.
 
 The same repositories ship `solidping-client` (`solidping-client-bin` on Arch): the SolidPing CLI, `sp`, alone in `/usr/bin/sp`, to manage and monitor SolidPing instances from any machine. No service, no account, and neither package depends on the other: install one, the other or both.
 
@@ -125,16 +125,16 @@ Already using `Server = https://arch.solidping.io/$arch`? It keeps working, with
 `install.sh` stops on NixOS: neither the packages nor `solidping service install` can write to `/usr` or `/etc/systemd/system` there. Use the flake of this repository instead. It installs the same release binaries, checked against the release's hashes, for Linux (amd64, arm64, riscv64) and macOS.
 
 ```bash
-nix run github:fclairamb/solidping-packages            # the server
-nix run github:fclairamb/solidping-packages#sp         # the CLI
-nix profile add github:fclairamb/solidping-packages#sp
+nix run github:solidping/packages            # the server
+nix run github:solidping/packages#sp         # the CLI
+nix profile add github:solidping/packages#sp
 ```
 
 On NixOS, add the flake to your inputs and enable the service:
 
 ```nix
 {
-  inputs.solidping.url = "github:fclairamb/solidping-packages";
+  inputs.solidping.url = "github:solidping/packages";
 
   outputs = { nixpkgs, solidping, ... }: {
     nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
